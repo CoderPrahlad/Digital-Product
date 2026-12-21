@@ -90,13 +90,13 @@ const benefits=[['⚡','Instant Delivery','Auto delivered to your email after pa
 export function Home({site,data:{products,stats}}){
   return <>
     <Intro site={site.site}/>
+    <div className="features-marquee-wrap"><div className="features-marquee">{[...benefits,...benefits].map(([icon,title,note],i)=><div className="feature-card-slide" key={i}><span>{icon}</span><div><strong>{title}</strong><p style={{fontSize:12,color:'var(--muted)'}}>{note}</p></div></div>)}</div></div>
     <section className="section" id="products"><div className="container">
       <Grid products={products}/>
     </div></section>
     <section className="store-extras"><div className="container"><div className="hero-stats" style={{marginTop:40}}>
       {[[stats.sold+'+','Orders Delivered'],[stats.total+'+','Products'],['100%','Automatic'],['24/7','Support']].map(([n,t])=><div key={t} className="hero-stat"><span>{n}</span><small>{t}</small></div>)}
     </div></div></section>
-    <div className="features-marquee-wrap"><div className="features-marquee">{[...benefits,...benefits].map(([icon,title,note],i)=><div className="feature-card-slide" key={i}><span>{icon}</span><div><strong>{title}</strong><p style={{fontSize:12,color:'var(--muted)'}}>{note}</p></div></div>)}</div></div>
   </>
 }
 export function Search({data:{products,categories,f}}){
