@@ -1,0 +1,46 @@
+#__next{display:contents}
+.react-page{padding:28px 0 60px}
+.react-page h1{font-family:'Space Grotesk',sans-serif}
+.react-page .detail-grid h1{font-size:26px;margin:0 0 14px}
+.react-page .description{color:var(--muted2);line-height:1.7;white-space:pre-line;margin:14px 0;overflow-wrap:anywhere}
+.react-page .price-row{margin-block:18px}
+.react-page .review{background:var(--bg-card);padding:20px;border:1px solid var(--border);border-radius:14px;margin:16px 0}
+.react-page .review p{white-space:pre-line}
+.react-page .review strong{color:var(--warning)}
+.react-page details{padding:14px 0}
+.react-page summary{cursor:pointer}
+.react-page .search-toolbar{flex-wrap:wrap;gap:12px}
+.react-page .mobile-filters{display:none}
+.react-page .mobile-filters.open{display:block}
+.react-page .detail-img img{height:auto}
+.react-page .form-group label{display:block}
+.floating-actions button{border:none}
+.maintenance{display:grid;place-content:center;min-height:100vh;padding:24px;text-align:center}
+.maintenance p{color:var(--muted2)}
+@media(max-width:768px){.react-page .mobile-filters{display:block}.react-page .search-sidebar.open{display:block}}
+
+.zoom[open]{position:fixed;inset:0;margin:auto;max-width:96vw;max-height:90vh;overflow:auto;background:var(--bg-card);border:none;border-radius:14px}
+.zoom::backdrop{background:rgba(0,0,0,.85)}
+.zoom img{max-width:95vw;max-height:88vh;object-fit:contain;display:block}
+.react-page .related-track{margin-top:12px}
+.react-page .page-card{padding:30px}
+.page-card.react-page{padding:30px}
+
+
+.wa-popup-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;pointer-events:none;transition:opacity .25s ease;
+}
+.wa-popup-backdrop.show{opacity:1;pointer-events:auto}
+.wa-popup-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:28px;width:100%;max-width:380px;text-align:center;
+  transform:translateY(16px) scale(.96);transition:transform .25s ease;
+}
+.wa-popup-backdrop.show .wa-popup-card{transform:translateY(0) scale(1)}
+.wa-popup-icon{font-size:36px;margin-bottom:10px}
+.wa-popup-title{font-size:19px;font-weight:700;margin-bottom:8px;font-family:'Space Grotesk',sans-serif}
+.wa-popup-text{color:var(--muted2);font-size:13.5px;margin-bottom:22px;line-height:1.5}
+.wa-popup-actions{display:flex;gap:10px}
+.wa-popup-actions .btn{flex:1}

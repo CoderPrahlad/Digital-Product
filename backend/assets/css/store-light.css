@@ -1,0 +1,91 @@
+/* Light storefront: porcelain surfaces, marine ink and teal accents. */
+:root[data-theme="light"] {
+  --bg:#f5f8f8; --bg2:#fff; --bg-card:#fff; --bg-card2:#edf6f5;
+  --border:#dce6e6; --border2:#cadada; --text:#112e38;
+  --muted:#526871; --muted2:#385560;
+  --primary:#006e66; --primary2:#005951; --accent:#06627a;
+  --glow:rgba(0,108,98,.12); --glow2:rgba(24,86,111,.09);
+  --success:#007457; --warning:#965100;
+  --paper-shadow:0 2px 4px #143d4205,0 10px 28px -14px #12394224;
+}
+:root[data-theme="light"] body {
+  background:radial-gradient(ellipse at 50% 0,#d9f5ec,transparent 570px),var(--bg);
+  background-attachment:fixed;
+}
+:root[data-theme="light"] #circuit-canvas {background:transparent;opacity:.12;filter:grayscale(.75)}
+:root[data-theme="light"] .video-overlay {background:linear-gradient(180deg,#f6fffd22,#f5f8f8aa)}
+:root[data-theme="light"] .site-header {
+  background:#ffffffef;border-color:var(--border);box-shadow:0 2px 12px #18363706
+}
+:root[data-theme="light"] .site-header .logo,
+:root[data-theme="light"] .store-intro em {
+  background-image:linear-gradient(100deg,#005956,#008471);color:var(--primary);
+  background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent
+}
+:root[data-theme="light"] .theme-toggle {background:#e6f6f2;border-color:#b1d8cf}
+:root[data-theme="light"] .theme-toggle-knob {background:#007669;box-shadow:0 2px 5px #00493c24}
+:root[data-theme="light"] .store-intro .hero-badge {
+  background:#d8f4e9;border:1px solid #abdcca;color:#006250;box-shadow:none;
+  letter-spacing:1.1px;animation:none;font-size:11px
+}
+:root[data-theme="light"] .store-intro .hero-badge::after {opacity:.25}
+:root[data-theme="light"] .store-intro h1 {letter-spacing:-1.25px}
+:root[data-theme="light"] .store-intro p {font-size:13px}
+:root[data-theme="light"] .category-pills {
+  background:transparent;border:0;box-shadow:none;justify-content:center;
+  gap:8px;padding:0 0 4px;margin-bottom:20px;overflow:visible
+}
+:root[data-theme="light"] .category-pills::before {display:none}
+:root[data-theme="light"] .category-pill {
+  color:#33535c;background:#fff;border:1px solid #d4e2e2;
+  border-radius:999px;padding:8px 15px;font-size:12px;box-shadow:0 2px 3px #213c4804
+}
+:root[data-theme="light"] .category-pill:hover {color:#00594b;border-color:#5fa99e;background:#effcf7}
+:root[data-theme="light"] .category-pill.active {
+  color:white;background:#103440;border-color:#103440;box-shadow:0 3px 9px #10344020
+}
+:root[data-theme="light"] .btn-primary,
+:root[data-theme="light"] .main-nav .nav-cta-login {
+  background:linear-gradient(105deg,#007869,#006170);color:white;box-shadow:0 3px 8px #005b551c
+}
+:root[data-theme="light"] .product-card.store-card {
+  background:white;border:1px solid var(--border);box-shadow:var(--paper-shadow);border-radius:18px;
+  padding:10px;backdrop-filter:none
+}
+:root[data-theme="light"] .store-card::before {display:none}
+:root[data-theme="light"] .store-card::after {background:linear-gradient(115deg,transparent,#168a790c,transparent)}
+:root[data-theme="light"] .product-card.store-card:hover {border-color:#84bfb6;box-shadow:0 12px 28px -9px #095f532a}
+:root[data-theme="light"] .store-card .card-img-wrap {
+  background:radial-gradient(ellipse at 95% 0%,#1d6163,transparent 75%),
+    repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 24px),
+    repeating-linear-gradient(#ffffff08 0 1px,transparent 1px 24px),#112f3c;
+  border-radius:11px;margin-bottom:15px
+}
+:root[data-theme="light"] .store-card .card-img-wrap>div {background:transparent!important;color:#fff}
+:root[data-theme="light"] .store-card .card-img-wrap img {box-shadow:0 5px 15px #001c2766}
+:root[data-theme="light"] .store-card .card-badge {
+  background:#c4f8dc;color:#064f40;box-shadow:none;border:1px solid #a9edce;
+  font-size:10px;letter-spacing:.5px;right:10px;top:10px;animation:mintPulse 2.2s ease-in-out infinite
+}
+@keyframes mintPulse {50%{box-shadow:0 0 0 4px #94f4bc29}}
+:root[data-theme="light"] .store-card .card-body {padding:0 9px 9px}
+:root[data-theme="light"] .store-card .card-body h3 {color:var(--text);letter-spacing:-.35px}
+:root[data-theme="light"] .store-card h3::before {flex-basis:34px;height:34px;box-shadow:none;border-radius:10px}
+:root[data-theme="light"] .store-card .card-features li {color:var(--muted2)}
+:root[data-theme="light"] .store-card .card-features li::before {background:#dff6ed;color:#007457}
+:root[data-theme="light"] .store-card .countdown {align-self:flex-start;background:#fff4df;color:#874600;padding:5px 9px;border-radius:8px}
+:root[data-theme="light"] .store-card .price-new {color:#113440}
+:root[data-theme="light"] .store-card .price-save {color:#086349;background:#def7ec}
+:root[data-theme="light"] .store-card .btn-primary {border-radius:10px;letter-spacing:.4px}
+:root[data-theme="light"] .store-card .demo-login {background:#f3faf8;border-color:#d7e9e5}
+:root[data-theme="light"] .demo-login a {color:#00645b}
+:root[data-theme="light"] .fab {box-shadow:0 4px 14px #123c4829}
+:root[data-theme="light"] .fab::before {filter:opacity(.4)}
+@media(max-width:600px){
+  :root[data-theme="light"] .category-pills {gap:6px}
+  :root[data-theme="light"] .category-pill {padding:7px 10px}
+  :root[data-theme="light"] .product-card.store-card {padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  :root[data-theme="light"] .store-card .card-badge {animation:none}
+}
