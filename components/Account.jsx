@@ -34,6 +34,7 @@ function Listing({d,csrf}){
 function Wishlist({items,csrf}){
   const [list,set]=useState(items)
   const [error,show]=useState('')
+  if(!list.length)return <Empty wishlist/>
   async function remove(id,e){
     e.currentTarget.disabled=true
     try{
@@ -45,6 +46,41 @@ function Wishlist({items,csrf}){
   }
   return <>{error&&<p role="alert">{error}</p>}{!list.length&&<p>Your wishlist is empty. <a href="/#products">Browse Products</a></p>}
     {list.map(p=><div className="ac-line" key={p.id}><a href={product(p)}>{p.image&&<img loading="lazy" decoding="async" alt="" src={fileURL(p.image)}/>}{p.title}</a>{money(+p.discount_price||p.price)}<a className="btn btn-primary" href={product(p)}>View Product</a><button className="btn btn-outline" onClick={e=>remove(p.id,e)}>Remove</button></div>)}</>
+}
+const paths={
+  orders:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
+  wishlist:'M12 21 4 13C-2 6 6 0 12 6c6-6 14 0 8 7Z',
+  referral:'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M19 7v6 M16 10h6',
+  account:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0',
+  shop:'M4 8h16l1 13H3L4 8z M8 10V7a4 4 0 0 1 8 0v3'
+}
+function Icon({name}){
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>
+}
+function Buyer({d,tabs,tab,children}){
+  const initials=d.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()
+  const counts={orders:d.orders.length,wishlist:d.wishlist.length}
+  return <div className="buyer">
+    <Head><link rel="stylesheet" href="/account.css"/></Head>
+    <div className="buyer-heading"><h1>My Dashboard</h1><a href="/#products"><Icon name="shop"/>Browse Products <span aria-hidden="true">&rarr;</span></a></div>
+    <div className="buyer-layout">
+      <aside className="buyer-sidebar">
+        <div className="buyer-person"><span aria-hidden="true">{initials}</span><div><strong>{d.name}</strong><small>{d.me.email}</small></div></div>
+        <nav aria-label="My dashboard">{Object.entries(tabs).map(([key,label])=><a href={'/dashboard.php?tab='+key} key={key} aria-current={tab===key?'page':undefined}>
+          <Icon name={key}/>{label}{counts[key]!=null&&<small>{counts[key]}</small>}
+        </a>)}</nav>
+      </aside>
+      <section className="buyer-content"><h2>{tabs[tab]}</h2>{children}</section>
+    </div>
+  </div>
+}
+function Empty({wishlist=false}){
+  return <div className="buyer-empty">
+    <span><Icon name={wishlist?'wishlist':'orders'}/></span>
+    <h3>{wishlist?'Your wishlist is empty':'No orders yet'}</h3>
+    <p>{wishlist?'Save products you like to find them here.':'Your purchases and download links will appear here.'}</p>
+    <a className="btn btn-primary" href="/#products">Explore Products &rarr;</a>
+  </div>
 }
 function Content({d,site,tab}){
   const {me,es}=d,{csrf}=site
@@ -63,9 +99,9 @@ function Content({d,site,tab}){
     <div className="ac-line"><input className="form-control" readOnly aria-label="Referral link" value={d.refLink} onFocus={e=>e.target.select()}/><button className="btn btn-primary" onClick={async()=>{try{await navigator.clipboard.writeText(d.refLink);copy(true)}catch{copy(false)}}}>{copied?'Copied':'Copy link'}</button><a href={'https://wa.me/?text='+encodeURIComponent(d.refLink)}>Share on WhatsApp</a></div>
     <h2>Referrals</h2>{d.refUsers.map((u,i)=><div className="ac-line" key={i}><b>{u.name}</b>{u.created_at} · {money(u.earned)}</div>)}
     <h2>Wallet history</h2>{d.wallet.map((w,i)=><div className="ac-line" key={i}><b>{w.description||w.type}</b>{w.created_at} · {money(w.amount)}</div>)}</>
-  if(tab==='orders')return <>{!d.orders.length&&<div className="ac-line"><b>No orders yet.</b><a href="/#products">Browse Products</a></div>}
-    {d.orders.map(o=><div key={o.order_ref} className="ac-line"><a href={product(o)}>{o.image&&<img loading="lazy" decoding="async" alt="" src={fileURL(o.image)}/>}{o.title}<br/><small>{o.order_ref} · {o.created_at}</small></a>
-    <b>{money(o.amount)}</b>{o.status}
+  if(tab==='orders')return <>{!d.orders.length&&<Empty/>}
+    {d.orders.map(o=><div key={o.order_ref} className="ac-line buyer-order"><a href={product(o)}>{o.image&&<img loading="lazy" decoding="async" alt="" src={fileURL(o.image)}/>}{o.title}<br/><small>{o.order_ref} · {o.created_at}</small></a>
+    <b>{money(o.amount)}</b><span className="buyer-status" data-status={o.status}>{o.status}</span>
     {o.download_token&&<a className="btn btn-primary" href={'/download.php?'+new URLSearchParams({token:o.download_token,ref:o.order_ref})}>Download</a>}
     {o.status==='rejected'&&<a href={'https://wa.me/'+site.wa+'?text='+encodeURIComponent('Order '+o.order_ref+' rejected')}>Support</a>}</div>)}</>
   if(tab==='edit'||tab==='sell')return <Listing d={d} csrf={csrf}/>
@@ -89,7 +125,7 @@ export default function Account({site,data:d,view}){
   const tab=Object.hasOwn(tabs,d.tab)||(seller&&['sell','edit'].includes(d.tab))?d.tab:Object.keys(tabs)[0]
   const links=Object.entries(tabs).map(([key,name])=><a href={'/dashboard.php?tab='+key} key={key} className={(seller?'':'db-tab ')+(tab===key?'active':'')}>{name}</a>)
   const content=<Content site={site} d={d} tab={tab}/>
-  if(!seller)return <div className="db-wrap"><Head><link rel="stylesheet" href="/account.css"/></Head><div className="db-hero"><h1 className="db-hero-greet">Welcome back, {d.name}</h1>{d.me.email}</div><nav className="db-tabs">{links}</nav>{content}</div>
+  if(!seller)return <Buyer d={d} tabs={tabs} tab={tab}>{content}</Buyer>
   return <div className="admin-layout"><Head><title>Seller Dashboard — {site.site}</title>
     {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/account.css'].map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
     <div className="admin-mobile-bar"><button className="admin-hamburger" aria-expanded={open} aria-label="Menu" onClick={()=>set(!open)}>☰</button><a href="/" className="logo">⚡ {site.site}</a></div>

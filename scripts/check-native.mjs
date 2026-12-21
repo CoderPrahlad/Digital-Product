@@ -16,6 +16,7 @@ async function visit(path,body,status){
     const [k,v]=line.split(';')[0].split('=')
     cookies.set(k,v)
   }
+  if(path==='/api/forms/login'||path==='/api/forms/register')assert.equal(r.headers.get('location'),body.next?'/'+body.next:body.role==='seller'?'/dashboard.php':'/#products')
   const text=await r.text()
   assert.equal(r.status,status??(body?303:200),path+' '+r.status)
   return text
@@ -79,6 +80,8 @@ try{
   await visit('/download.php?ref='+ref+'&token=invalid',null,404)
   await visit('/download.php?ref='+ref+'&token='+paid.download_token,null,302)
   await visit('/api/submit_review.php',{product_id:'1',order_id:'1',rating:'5',body:'Test'})
+  await visit('/logout.php',null,303)
+  await visit('/api/forms/login',{email,password,next:'product.php?slug=sample'})
   await visit('/logout.php',null,303)
   await visit('/api/forms/login',{email,password})
   await visit('/dashboard.php')

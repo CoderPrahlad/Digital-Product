@@ -36,3 +36,52 @@
 .ac-card textarea{min-height:100px}
 .ac-menu{display:none}
 @media(max-width:900px){.ac-menu{display:block;margin-bottom:12px}.admin-layout .admin-sidebar.ac-open{transform:none;display:flex;visibility:visible;left:0;z-index:2000}}
+
+.buyer{max-width:1160px;margin:auto;padding:clamp(24px,4vw,54px) 20px 64px;min-height:calc(100vh - 235px);color:var(--text)}
+.buyer-heading,.buyer-heading a,.buyer-person,.buyer-sidebar nav a{display:flex;align-items:center;gap:12px}
+.buyer-heading{justify-content:space-between;margin-bottom:24px;flex-wrap:wrap}
+.buyer-heading h1{font:700 clamp(24px,3vw,32px)/1.2 'Space Grotesk',sans-serif;letter-spacing:-.8px;margin:0}
+.buyer-heading a{font-size:14px;font-weight:600;color:var(--text);gap:8px}
+.buyer-heading a:hover{color:var(--primary)}
+.buyer-layout{display:grid;grid-template-columns:282px minmax(0,1fr);gap:24px;align-items:start}
+.buyer-sidebar,.buyer-content{min-width:0;border:1px solid var(--border);background:var(--bg-card);border-radius:18px;overflow-wrap:anywhere}
+.buyer-person{padding:24px 18px;border-bottom:1px solid var(--border)}
+.buyer-person>span,.buyer-empty>span{display:grid;place-items:center;background:linear-gradient(125deg,#7946e9,#405bed);width:46px;height:46px;border-radius:50%;color:white;font-weight:700;flex:none}
+.buyer-person small{display:block;font-size:13px;margin-top:4px;color:var(--muted2)}
+.buyer-sidebar nav{display:grid;padding:12px;gap:5px}
+.buyer-sidebar nav a{padding:13px 14px;border-radius:10px;color:var(--muted2);font-size:14px;font-weight:600}
+.buyer-sidebar nav a:hover{background:var(--bg2);color:var(--text)}
+.buyer-sidebar nav a[aria-current]{background:linear-gradient(110deg,#7137d8,#3957d9);color:white}
+.buyer-sidebar nav small{margin-left:auto;background:rgba(140,145,185,.18);padding:2px 7px;border-radius:8px}
+.buyer-sidebar nav a[aria-current] small{background:#ffffff30}
+.buyer-content{padding:0 24px 18px}
+.buyer-content>h2:first-child{padding:20px 0;font-size:20px;border-bottom:1px solid var(--border);margin:0 0 12px}
+.buyer-empty{display:grid;justify-items:center;text-align:center;padding:42px 0 38px;gap:12px}
+.buyer-empty>span{background:rgba(126,92,255,.12);color:#9077fc;width:76px;height:76px;margin-bottom:6px}
+.buyer-empty svg{width:38px;height:38px}
+.buyer-empty h3{font-size:21px;margin:0}
+.buyer-empty p{color:var(--muted2);font-size:14px;margin:0 0 10px}
+.buyer-content .ac-line{border:0;border-bottom:1px solid var(--border);padding:16px 0;border-radius:0;margin:0}
+.buyer-content .ac-line:last-child{border:0}
+.buyer-order>a:first-child{color:var(--text);font-weight:600}
+.buyer-order small{color:var(--muted2);font-size:12px;font-weight:400}
+.buyer-order img{float:left;border-radius:8px}
+.buyer-status{font-size:12px;text-transform:capitalize;background:#f59e0b20;color:#d79524;padding:5px 9px;border-radius:8px}
+.buyer-status:is([data-status=paid],[data-status=delivered]){background:#10b98120;color:#10b981}
+.buyer-content .ac-line input{min-width:0}
+@media(max-width:850px){
+.buyer-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+.buyer-person{padding:16px}
+.buyer-sidebar nav{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}
+.buyer-sidebar nav a{gap:6px;padding:10px 8px;font-size:13px}
+.buyer-sidebar nav svg{width:17px;flex:none}
+.buyer-content{padding:0 16px 14px}
+.buyer{padding:24px 14px 36px}
+.buyer-heading{margin-bottom:16px}
+.buyer-heading a{font-size:13px}
+.buyer-order>a:first-child{flex-basis:100%}
+.buyer-empty{padding:26px 0}
+}
+@media(max-width:420px){.buyer-sidebar nav small,.buyer-heading svg{display:none}.buyer-heading h1{font-size:21px}.buyer-heading a{font-size:12px}}
+
+.buyer-empty .btn{min-height:44px;padding:12px 22px;font-size:14px}

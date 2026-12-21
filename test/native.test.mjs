@@ -1,3 +1,4 @@
+import {afterLogin} from '../server/auth.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {price} from '../server/commerce.mjs'
@@ -37,4 +38,12 @@ test('supports existing Argon2id and PHP bcrypt accounts',async()=>{
     assert.ok(await matches('sample password',encoded))
     assert.ok(!await matches('different',encoded))
   }
+})
+
+test('buyer returns to shopping while explicit destinations and seller dashboard are preserved',()=>{
+  assert.equal(afterLogin('buyer'),'/#products')
+  assert.equal(afterLogin('buyer','product.php?slug=sample'),'/product.php?slug=sample')
+  assert.equal(afterLogin('buyer','checkout.php?product_id=1'),'/checkout.php?product_id=1')
+  assert.equal(afterLogin('buyer','//example.org'),'/#products')
+  assert.equal(afterLogin('seller'),'/dashboard.php')
 })

@@ -1,3 +1,4 @@
+import {afterLogin} from '../server/auth.mjs'
 import {checkout} from '../server/commerce.mjs'
 import dynamic from 'next/dynamic'
 import {rows} from '../server/db.mjs'
@@ -24,7 +25,7 @@ export async function getServerSideProps({req,res,params,query}){
     res.statusCode=503
     return {props:{view,site,data:null,title:'Under Maintenance'}}
   }
-  if(site.role&&['login','register','forgot_password','reset_password'].includes(view))return {redirect:{destination:'/dashboard.php',permanent:false}}
+  if(site.role&&['login','register','forgot_password','reset_password'].includes(view))return {redirect:{destination:afterLogin(site.role,text(query.next)),permanent:false}}
   const uid=site.uid
   delete site.uid
   let data

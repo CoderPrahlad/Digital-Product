@@ -41,7 +41,7 @@ function Navigation({site:s,q}){
     </div>
   </div></header>
 }
-function Footer({site:s}){
+function Footer({site:s,account}){
   const [message,set]=useState('')
   async function subscribe(e){
     e.preventDefault()
@@ -55,12 +55,12 @@ function Footer({site:s}){
     }catch{set('Subscription unavailable. Please try again.')}
   }
   return <>
-    <section className="newsletter-section"><div className="container" style={{maxWidth:760}}><div className="newsletter-box">
+    {!account&&<section className="newsletter-section"><div className="container" style={{maxWidth:760}}><div className="newsletter-box">
       <div style={{fontSize:32}}>📬</div><h3>Stay in the loop</h3>
       <p style={{color:'var(--muted)',fontSize:13,marginBottom:18}}>Get notified when new products drop — no spam, unsubscribe anytime.</p>
       <form className="nl-form-wrap" onSubmit={subscribe}><input className="nl-input" name="email" type="email" placeholder="your@email.com" required/><button className="btn btn-primary nl-btn">Subscribe</button></form>
       <div role="status">{message}</div>
-    </div></div></section>
+    </div></div></section>}
     <footer className="site-footer"><div className="container">
       <p><a href="/">Home</a> · <a href="/#products">Products</a> · <a href="/contact.php">Contact</a> · <a href={'https://wa.me/'+s.wa}>WhatsApp Support</a> · <a href={safeURL(s.telegram)}>Telegram</a> {s.youtube&&<a href={safeURL(s.youtube)}> · YouTube</a>}</p>
       <p>© {new Date().getFullYear()} {s.site} — All Rights Reserved</p><p>Owned &amp; developed by <a href={safeURL(s.ownerUrl)}>{s.owner}</a></p>
@@ -78,6 +78,7 @@ export default function Shell({site:s,view,children,q,title}){
     toggle(!usdt)
     try{sessionStorage.ds_currency_mode=usdt?'inr':'usdt'}catch{}
   }
+  const account=view==='dashboard'||view==='wishlist'
   const actions=[['yt',s.youtube,'YouTube'],['tg',s.telegram,'Telegram'],['demo','/demo.php','DEMO'],['wa','https://wa.me/'+s.wa,'WhatsApp']]
   return <Rate.Provider value={usdt?rate:null}>
     <Head>
@@ -93,15 +94,15 @@ export default function Shell({site:s,view,children,q,title}){
       {view==='product'&&<link rel="stylesheet" href="/detail.css"/>}
     </Head>
     {s.maintenance?<div className="maintenance"><div style={{fontSize:52}}>🛠️</div><h1>We'll be right back</h1><p>{s.site} is currently undergoing scheduled maintenance.<br/>Please check back again shortly.</p></div>:<>
-      <canvas id="circuit-canvas" className={view==='home'?'home-circuit':undefined}/><div className="video-overlay"/>
-      <Script src="/circuit.js" strategy="afterInteractive"/>
+      {!account&&<><canvas id="circuit-canvas" className={view==='home'?'home-circuit':undefined}/><div className="video-overlay"/>
+      <Script src="/circuit.js" strategy="afterInteractive"/></>}
       <Navigation site={s} q={q}/>
-      <div className="floating-actions">
+      {!account&&<div className="floating-actions">
         {actions.map(([id,url,label])=>url&&<a key={id} className={'fab fab-'+id} href={id==='demo'?url:safeURL(url)} target={id==='demo'?'_self':'_blank'} rel="noopener noreferrer" title={label}>{id==='demo'?label:<img width="20" src={'/'+id+'.svg'} alt={label}/>}</a>)}
         {s.crypto&&<button className={'fab fab-usdt'+(usdt?' active':'')} aria-label="Switch display currency" onClick={currency}><span className="fab-usdt-label">{usdt?'INR':'USDT'}</span></button>}
-      </div>
+      </div>}
       <main>{s.messages.map((m,i)=><div className="container alert" role="status" key={i}>{m}</div>)}{children}</main>
-      <Footer site={s}/>
+      <Footer site={s} account={account}/>
     </>}
   </Rate.Provider>
 }

@@ -4,6 +4,7 @@ function Field({label,name,type='text',required=true,autoComplete}){
   return <div className="form-group"><label>{label}<input className="form-control" {...{type,name,required,autoComplete}}/></label></div>
 }
 export default function Forms({view,site,data}){
+  const suffix=data.next?'?next='+encodeURIComponent(data.next):''
   const [role,set]=useState(data.role)
   if(view==='reset_password')return <div className="page-card react-page"><h2>Reset Password</h2>
     {data.token?<form action="/api/forms/reset_password" method="post">
@@ -39,7 +40,7 @@ export default function Forms({view,site,data}){
       </>}
       <button className="btn btn-primary btn-block" style={{marginTop:16}}>{labels[view][1]}</button>
     </form>
-    {site.google&&(login||register)&&<a className="btn btn-outline btn-block" style={{marginTop:14}} href="/auth/google_callback.php">Continue with Google</a>}
-    <p style={{marginTop:18,textAlign:'center'}}>{login?<a href="/register.php">Create account</a>:contact?<a href={'https://wa.me/'+site.wa}>WhatsApp Support</a>:<a href="/login.php">Back to login</a>}</p>
+    {site.google&&(login||register)&&<a className="btn btn-outline btn-block" style={{marginTop:14}} href={'/auth/google_callback.php'+suffix}>Continue with Google</a>}
+    <p style={{marginTop:18,textAlign:'center'}}>{login?<a href={'/register.php'+suffix}>Create account</a>:contact?<a href={'https://wa.me/'+site.wa}>WhatsApp Support</a>:<a href={'/login.php'+suffix}>Back to login</a>}</p>
   </div>
 }

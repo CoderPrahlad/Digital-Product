@@ -19,6 +19,10 @@ export async function mail(to,subject,text){
   const smtp=nodemailer.createTransport({host:e.SMTP_HOST,port,secure:port===465,requireTLS:port!==465,auth:{user:e.SMTP_USER,pass:e.SMTP_PASS}})
   await smtp.sendMail({from:e.MAIL_FROM,to,subject,text,disableFileAccess:true,disableUrlAccess:true})
 }
+export function afterLogin(role,next){
+  if(typeof next==='string'&&/^(?:product|checkout|usdt_checkout|wishlist|dashboard|search|demo|success)\.php(?:\?[^#\r\n]*)?$/.test(next))return '/'+next
+  return role==='seller'?'/dashboard.php':'/#products'
+}
 export async function auth(req,res,action,b){
   const admin=action==='staff-login',back=admin?'/admin/login.php':'/'+action+'.php'
   const email=(b.email||'').trim().toLowerCase(),pass=b.password
@@ -29,11 +33,10 @@ export async function auth(req,res,action,b){
     return redirect(res,back,'Message received.')
   }
   if(admin||action==='login'){
-    const [user]=await rows(admin?'SELECT id,password FROM admins WHERE username=?':'SELECT id,password FROM users WHERE email=?',[admin?b.username||'':email])
+    const [user]=await rows(admin?'SELECT id,password FROM admins WHERE username=?':'SELECT id,password,role FROM users WHERE email=?',[admin?b.username||'':email])
     if(!user||!await matches(pass,user.password))return redirect(res,back,'Invalid login.')
     await session(req,res,user.id,admin)
-    const next=/^[a-z_]+\.php(?:\?[^#\r\n]*)?$/.test(b.next||'')?'/'+b.next:'/dashboard.php'
-    return redirect(res,admin?'/admin/dashboard.php':next)
+    return redirect(res,admin?'/admin/dashboard.php':afterLogin(user.role,b.next))
   }
   if(!emailOK(email))return redirect(res,back,'Please enter a valid email.')
   if(action==='forgot_password'){
@@ -52,7 +55,7 @@ export async function auth(req,res,action,b){
     const [ref]=b.ref?await rows('SELECT id FROM users WHERE referral_code=?',[b.ref]):[]
     const result=await rows('INSERT INTO users(name,email,phone,password,role,referred_by,referral_code) VALUES(?,?,?,?,?,?,?)',[b.name,email,b.phone,await hash(pass),b.role==='seller'?'seller':'buyer',ref?.id||null,random().slice(0,10)])
     await session(req,res,result.insertId)
-    return redirect(res,'/dashboard.php')
+    return redirect(res,afterLogin(b.role,b.next))
   }
   if(action==='reset_password'&&pass===b.confirm_password&&b.token){
     const encoded=await hash(pass)
@@ -77,6 +80,7 @@ export async function google(req,res){
   if(!req.query.code){
     const state=random()
     cookie(res,'oauth_state',state,600)
+    cookie(res,'oauth_next',typeof req.query.next==='string'?req.query.next.slice(0,1024):'',600)
     return redirect(res,'https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id,redirect_uri,state,response_type:'code',scope:'openid email profile'}))
   }
   if(!req.cookies.oauth_state||req.query.state!==req.cookies.oauth_state)return res.status(403).end()
@@ -86,9 +90,10 @@ export async function google(req,res){
   const profile=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+(await token.json()).access_token}})
   const u=await profile.json()
   if(!profile.ok||u.email_verified!==true||!u.sub||!emailOK(u.email))return res.status(403).end()
-  const [old]=await rows('SELECT id,google_id FROM users WHERE email=?',[u.email])
+  const [old]=await rows('SELECT id,google_id,role FROM users WHERE email=?',[u.email])
   if(old&&old.google_id!==u.sub)return redirect(res,'/login.php','Use your existing login method.')
   const id=old?.id||(await rows("INSERT INTO users(name,email,google_id,password,role) VALUES(?,?,?,?,'buyer')",[u.name||u.email,u.email,u.sub,await hash(random())])).insertId
   await session(req,res,id)
-  redirect(res,'/dashboard.php')
+  cookie(res,'oauth_next','',0)
+  redirect(res,afterLogin(old?.role,req.cookies.oauth_next))
 }
