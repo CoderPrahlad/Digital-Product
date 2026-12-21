@@ -1,0 +1,9 @@
+backend/
+.env*
+.git/
+.next/
+node_modules/
+*.log
+*.sql
+test/
+scripts/
