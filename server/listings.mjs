@@ -1,5 +1,6 @@
+import {sellerFile} from './seller-file.mjs'
 import {rows,transaction} from './db.mjs'
-import {upload} from './storage.mjs'
+import {upload,uploadExtension} from './storage.mjs'
 import {random,redirect} from './session.mjs'
 import {settings} from './context.mjs'
 export const link=v=>/^https:\/\/[^\s]+$/i.test(v||'')?v:''
@@ -18,18 +19,38 @@ export async function removeListing(id,seller=null){
     return 'Product deleted.'
   })
 }
-export async function listing(res,b,files,seller=null){
+export async function listing(res,b,files,seller=null,inline=false){
   const back=seller?'/dashboard.php?tab=listings':'/admin/products.php'
+  const invalid=msg=>inline?res.status(422).json({ok:false,msg}):redirect(res,back,msg)
   const id=Number(seller?b.edit_product:b.edit_id)||0
   const title=b.title?.trim()
   const price=Number(seller?b.base_price:b.price)
   const discount=Number(b.discount_price)||null
-  if(!title||(!seller||!id)&&(!Number.isFinite(price)||price<1||discount&&(discount<0||discount>=price)))return redirect(res,back,'Check title and price.')
-  const image=await upload(files.image?.[0],'products')||(!seller&&link(b.image_url))||null
-  const file=seller&&id?null:await upload(files.product_file?.[0],'secure_downloads')||(!seller&&link(b.product_file_url))||null
-  if(seller&&!id&&!file)return redirect(res,back,'A product file is required.')
+  if(!title||(!seller||!id)&&(!Number.isFinite(price)||price<1||discount&&(discount<0||discount>=price)))return invalid('Check title and price.')
+  const product=files.product_file?.[0],thumb=files.image?.[0]
+  const pictures=(files['gallery_images[]']||[]).filter(f=>f.size)
+  if(seller&&!id&&!product?.size&&!b.uploaded_product)return invalid('Select a product file up to 300 MB.')
+  if(seller&&pictures.length>5)return invalid('Select up to 5 gallery screenshots.')
+  try{
+    if(product?.size)uploadExtension(product,'secure_downloads')
+    for(const img of [thumb,...pictures])if(img?.size)uploadExtension(img,'products')
+  }catch{return invalid('Use ZIP, RAR, 7z or PDF for the product and JPG, PNG or WebP for images.')}
+  let image,file,stage='product file'
   const gallery=[]
-  for(const f of files['gallery_images[]']||[])if(f.size)gallery.push(await upload(f,'products'))
+  try{
+    if(seller&&!id&&b.uploaded_product){
+      file=await sellerFile(seller,b.uploaded_product,Number(b.uploaded_size))
+      if(!file)return invalid('The uploaded file could not be verified. Select it again.')
+    }else file=seller&&id?null:await upload(product,'secure_downloads')||(!seller&&link(b.product_file_url))||null
+    stage='thumbnail'
+    image=await upload(thumb,'products')||(!seller&&link(b.image_url))||null
+    stage='gallery'
+    for(const f of pictures)gallery.push(await upload(f,'products'))
+  }catch(error){
+    console.error('Listing upload failed',stage,error.constructor.name,error.code||error.cause?.code)
+    if(!seller)throw error
+    return invalid('Could not upload the '+stage+'. Check the file and retry.')
+  }
   if(!seller)gallery.push(...(b.gallery_image_urls||'').split(/\s+/).map(link).filter(Boolean))
   const data={title,short_desc:b.short_desc||'',description:b.description||'',features:b.features||'',demo_url:link(b.demo_url)}
   if(image)data.image=image
@@ -52,6 +73,7 @@ export async function listing(res,b,files,seller=null){
     if(id&&seller&&!result.affectedRows)throw Error('Unavailable listing')
     if(!seller||!id)for(const [index,img] of gallery.entries())await q('INSERT INTO product_images(product_id,image,sort_order) VALUES(?,?,?)',[id||result.insertId,img,index])
   })
+  if(inline)return res.json({ok:true})
   redirect(res,back,seller?'Submitted for review.':'Product saved.')
 }
 export async function demo(req,res,b,files){

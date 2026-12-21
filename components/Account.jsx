@@ -1,5 +1,6 @@
 import Head from 'next/head'
-import {useState} from 'react'
+import {submitListing} from './sellerUpload'
+import {useRef,useState} from 'react'
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})
 const fileURL=f=>/^https:\/\//i.test(f)?f:'/uploads/products/'+encodeURIComponent(f)
 const product=p=>'/product.php?slug='+encodeURIComponent(p.slug)
@@ -10,16 +11,29 @@ function Field({label,type='text',...props}){
   return <label>{label}{type==='textarea'?<textarea className="form-control" {...props}/>:<input className="form-control" type={type} {...props}/>}</label>
 }
 function Form({csrf,action,id=1,title,children,button,upload}){
-  return <form className="ac-card" method="post" action="/account-action.php" encType={upload?'multipart/form-data':undefined}>
+  const cache=useRef(null)
+  const [busy,progress]=useState('')
+  const [error,report]=useState('')
+  async function submit(e){
+    e.preventDefault()
+    if(busy)return
+    report('')
+    try{await submitListing(e.currentTarget,cache,progress)}
+    catch(err){progress('');report(err.message)}
+  }
+  return <form className={upload?'section-card seller-editor':'ac-card'} onSubmit={upload?submit:undefined} method="post" action="/account-action.php" encType={upload?'multipart/form-data':undefined}>
     <input type="hidden" name="csrf_token" value={csrf}/><input type="hidden" name={action} value={id}/>
-    <h2>{title}</h2>{children}<button className="btn btn-primary">{button}</button>
+    {upload?<h3>{title}</h3>:<h2>{title}</h2>}{children}
+    {error&&<p className="alert alert-error" role="alert">{error}</p>}
+    <button disabled={!!busy} className={'btn '+(action==='save_payout'?'btn-outline btn-sm':action==='request_withdraw'?'btn-primary btn-sm':'btn-primary')}>{busy||button}</button>
+    {upload&&!busy&&<> <a href="?tab=listings" className="btn btn-outline">Cancel</a></>}
   </form>
 }
 function Listing({d,csrf}){
   const [price,set]=useState(0)
   const p=d.edit||{}
   if(d.tab==='edit'&&!p.id)return <p>Product unavailable.</p>
-  return <Form csrf={csrf} upload action={p.id?'edit_product':'submit_product'} id={p.id} title={p.id?'Edit Product':'Add Product'} button={p.id?'Save changes':'Submit for review'}>
+  return <Form csrf={csrf} upload action={p.id?'edit_product':'submit_product'} id={p.id} title={p.id?'Edit Product':'Add Product'} button={p.id?'\uD83D\uDCBE Save & Resubmit':'Submit for Approval'}>
     <div className="ac-grid"><Field name="title" label="Title" defaultValue={p.title} required/>
     {!p.id&&<><label>Category<select name="category_id" className="form-control"><option value="">Select category</option>{d.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <div><Field type="number" name="base_price" min="1" label="Your Price (₹)" required onChange={e=>set(Number(e.target.value))}/>
@@ -27,8 +41,9 @@ function Listing({d,csrf}){
     <Field name="demo_url" type="url" label="Demo URL" defaultValue={p.demo_url}/></div>
     <Field name="short_desc" label="Short description" defaultValue={p.short_desc}/>
     <div className="ac-grid"><Field name="description" type="textarea" label="Full description" defaultValue={p.description}/><Field type="textarea" name="features" label="Features (one per line)" defaultValue={p.features}/></div>
-    <Field type="file" accept=".png,.jpg,.jpeg,.webp" name="image" label="Thumbnail"/>
-    {!p.id&&<><Field name="product_file" type="file" accept=".zip,.rar,.7z,.pdf" label="Product file" required/><Field name="gallery_images[]" type="file" accept="image/*" multiple label="Gallery screenshots"/></>}
+    <div className="ac-grid"><Field type="file" accept=".png,.jpg,.jpeg,.webp,.gif" name="image" label="Thumbnail Image"/>
+    {!p.id&&<Field name="product_file" type="file" label="Product File * (any format, up to 300 MB)" required/>}</div>
+    {!p.id&&<Field name="gallery_images[]" type="file" accept=".png,.jpg,.jpeg,.webp,.gif" multiple label="Gallery Screenshots (optional, up to 5; 4 MB total including thumbnail)"/>}
   </Form>
 }
 function Wishlist({items,csrf}){
@@ -131,7 +146,7 @@ function SellerProducts({d,overview,csrf}){
           <td>{money(price)}</td>
           {!overview&&<><td>{money(p.price)}</td><td>{money(price*(1-d.commissionPct/100))}</td></>}
           <td><span className={'badge '+(live?'badge-active':status==='Pending'?'seller-pending':'seller-off')}>{status}</span></td>
-          <td><div className="seller-actions"><a className="btn btn-sm btn-outline" href={'?tab=edit&pid='+p.id}>✏️ Edit</a>
+          <td><div className="seller-actions"><a className={overview?"btn btn-sm btn-outline":"btn btn-sm btn-primary"} href={'?tab=edit&pid='+p.id}>✏️ Edit</a>
             {live&&<a className="btn btn-sm btn-outline" href={product(p)} target="_blank" rel="noopener">👁 View</a>}
             {!overview&&<form method="post" action="/account-action.php"><input type="hidden" name="csrf_token" value={csrf}/><button className="btn btn-sm btn-danger" name="delete_product" value={p.id}>Delete</button></form>}
           </div></td>

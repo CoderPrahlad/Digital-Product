@@ -24,12 +24,16 @@ async function load(folder,name){
   const info=await stat(path).catch(()=>null)
   return info?.isFile()?{stream:createReadStream(path)}:null
 }
+export function uploadExtension(file,folder){
+  const ext=file.originalFilename?.trim().split('.').pop().toLowerCase()
+  const allowed=folder==='secure_downloads'?['zip','rar','7z','pdf']:['png','jpg','jpeg','webp','gif']
+  if(!allowed.includes(ext))throw Object.assign(Error('Invalid file type'),{code:'INVALID_FILE_TYPE'})
+  return ext
+}
 export async function upload(file,folder){
   if(!file?.size)return null
+  const ext=uploadExtension(file,folder)
   const data=await readFile(file.filepath)
-  const ext=file.originalFilename?.split('.').pop().toLowerCase()
-  const allowed=folder==='secure_downloads'?['zip','rar','7z','pdf']:['png','jpg','jpeg','webp','gif']
-  if(!allowed.includes(ext))throw Error('Invalid file type')
   const name=random().slice(0,32)+'.'+ext
   if(local()){
     await mkdir(directory(folder),{recursive:true})
@@ -53,8 +57,8 @@ export async function media(req,res,folder,name){
   const blob=await load(folder,name)
   if(!blob?.stream)return res.status(404).end()
   if(folder==='products')res.setHeader('Cache-Control','public,max-age=86400')
-  if(!type)res.setHeader('Content-Disposition','attachment; filename="'+name+'"')
-  await stream(res,blob,type||'application/octet-stream')
+  if(!type||folder==='secure_downloads')res.setHeader('Content-Disposition','attachment; filename="'+name+'"')
+  await stream(res,blob,folder==='secure_downloads'?'application/octet-stream':type||'application/octet-stream')
 }
 export async function download(req,res){
   const {ref,token}=req.query

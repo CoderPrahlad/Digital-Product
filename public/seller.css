@@ -46,3 +46,8 @@
 .seller-panel table{width:100%;min-width:630px}
 .seller-panel .ac-grid{margin-bottom:20px}
 .seller-panel .ac-line{overflow-wrap:anywhere}
+
+.seller-editor label{display:block;min-width:0;font-size:12px;font-weight:600;margin-bottom:14px}
+.seller-editor .form-control{margin-top:4px}
+.seller-panel .seller-editor .ac-grid{margin-bottom:0;gap:0 18px}
+.seller-editor .btn-outline{margin-left:6px}

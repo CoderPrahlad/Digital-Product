@@ -47,7 +47,7 @@ export async function customer(req,res,u,action,b,files){
     return redirect(res,back,'Account saved.')
   }
   if(u.role!=='seller')return res.status(403).end()
-  if(b.submit_product||b.edit_product)return listing(res,b,files,id)
+  if(b.submit_product||b.edit_product)return listing(res,b,files,id,req.headers['x-seller-form']==='1')
   if(b.delete_product){
     return redirect(res,'/dashboard.php?tab=listings',await removeListing(b.delete_product,id))
   }
