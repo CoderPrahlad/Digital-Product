@@ -6,7 +6,7 @@ import {fulfill,reject} from './commerce.mjs'
 const queries={
   analytics:"SELECT DATE(created_at) day,COUNT(*) orders_count,SUM(IF(status IN ('paid','delivered'),amount,0)) revenue FROM orders GROUP BY DATE(created_at) ORDER BY day DESC",
   orders:'SELECT o.id,o.order_ref,u.email,p.title,o.status,o.amount,o.payment_method,o.utr_number,o.crypto_amount,o.payment_proof,o.razorpay_order_id,o.created_at FROM orders o JOIN users u ON u.id=o.user_id JOIN products p ON p.id=o.product_id ORDER BY o.id DESC',
-  users:'SELECT id,name,email,phone,role,wallet_balance,created_at FROM users ORDER BY id DESC',
+  users:"SELECT u.id,u.name,u.email,u.phone,u.role,u.wallet_balance,u.created_at,(SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id AND o.status IN ('paid','delivered')) orders_paid FROM users u ORDER BY u.id DESC",
   user_view:'SELECT id,name,email,phone,role,wallet_balance,created_at FROM users WHERE id=?',
   coupons:'SELECT id,code,type,value,min_order,max_uses,used_count,expires_at,active FROM coupons ORDER BY id DESC',
   gateways:'SELECT id,name,type,key_id,upi_name,upi_id,sort_order,enabled FROM payment_gateways ORDER BY sort_order,id',
@@ -17,8 +17,46 @@ const queries={
   payouts:'SELECT w.id,u.email,u.payout_upi,u.payout_note,w.amount,w.note,w.status,w.created_at FROM withdraw_requests w JOIN users u ON u.id=w.user_id ORDER BY w.id DESC'
 }
 const privateKeys=['smtp_pass','google_client_secret','tg_bot_token']
-const keys=['smtp_host','smtp_user','smtp_port','mail_from','tg_chat_id','google_client_id','site_name','logo_url','whatsapp_number','tg_channel_url','yt_channel_url','ga4_id','owner_tg_username','owner_tg_url','maintenance_mode','max_downloads','download_expiry_hours','vendor_buyer_fee_percent','vendor_commission_percent','referral_commission_pct']
+const keys=['site_url','site_tagline','payment_mode','mail_from_name','smtp_host','smtp_user','smtp_port','mail_from','tg_chat_id','google_client_id','site_name','logo_url','whatsapp_number','tg_channel_url','yt_channel_url','ga4_id','owner_tg_username','owner_tg_url','maintenance_mode','max_downloads','download_expiry_hours','vendor_buyer_fee_percent','vendor_commission_percent','referral_commission_pct']
 export const sections=[...Object.keys(queries),'settings']
+export async function managementData(section,id,page,query){
+  const groups={users:['users','role'],orders:['orders','status'],newsletter:['newsletter_subscribers','status'],marketplace:['products','approval_status'],reviews:['reviews','status'],payouts:['withdraw_requests','status']}
+  const result={page}
+  if(Object.hasOwn(groups,section)){
+    const [table,key]=groups[section]
+    const where=section==='marketplace'?' WHERE seller_id IS NOT NULL AND id NOT IN (SELECT product_id FROM store_archived_products)':''
+    const counts=await rows('SELECT '+key+' label, COUNT(*) n FROM '+table+where+' GROUP BY '+key)
+    result.counts=Object.fromEntries(counts.map(r=>[r.label,r.n]))
+    if(section==='users')result.counts={buyer:0,seller:0,...result.counts}
+    const selected=query[section==='users'?'role':'status']
+    result.filter=typeof selected==='string'&&Object.hasOwn(result.counts,selected)?selected:'all'
+    if(result.filter!=='all'){
+      result.records=await rows('SELECT * FROM ('+queries[section]+') filtered_records WHERE '+key+'=? ORDER BY id DESC LIMIT 50 OFFSET '+page*50,[result.filter])
+      return result
+    }
+  }
+  if(section==='user_view'){
+    const [orders,saved]=await Promise.all([
+      rows('SELECT o.order_ref,p.title,o.amount,o.payment_method,o.status,o.created_at FROM orders o JOIN products p ON o.product_id=p.id WHERE o.user_id=? ORDER BY o.created_at DESC',[id]),
+      rows('SELECT p.title,COALESCE(p.discount_price,p.price) price,w.created_at FROM wishlist w JOIN products p ON p.id=w.product_id WHERE w.user_id=?',[id])
+    ])
+    Object.assign(result,{orders,saved})
+  }
+  if(section==='settings'){
+    const [stats]=await rows("SELECT COUNT(*) total,COUNT(IF(status='active',1,NULL)) active FROM newsletter_subscribers")
+    result.subscribers=stats
+    result.siteOrigin=origin()
+  }
+  if(section==='analytics'){
+    const [top,statuses]=await Promise.all([
+      rows("SELECT p.title,COUNT(*) sales,SUM(o.amount) revenue FROM orders o JOIN products p ON p.id=o.product_id WHERE o.status IN ('paid','delivered') GROUP BY p.id,p.title ORDER BY revenue DESC LIMIT 8"),
+      rows('SELECT status,COUNT(*) count FROM orders GROUP BY status')
+    ])
+    Object.assign(result,{top,statuses})
+  }
+  result.records=await records(section,id,page)
+  return result
+}
 export async function records(section,id,page){
   if(section==='settings'){
     const cfg=new Map((await rows('SELECT key_name,key_value FROM settings WHERE key_name IN ('+keys.map(()=>'?').join(',')+')',keys)).map(r=>[r.key_name,r.key_value]))
@@ -54,7 +92,7 @@ async function payout(id,action,note){
 export async function manage(res,b){
   const {section:s,action:a,id}=b
   if(!sections.includes(s))return res.status(404).end()
-  const back='/admin/'+s+'.php'+(s==='user_view'?'?id='+Number(id):'')
+  const back='/admin/'+s+'.php'+(s==='user_view'?'?id='+Number(id):s==='settings'&&b.tab?'#'+encodeURIComponent(b.tab):'')
   const fail=msg=>redirect(res,back,msg)
   if(s==='orders'){
     if(a==='approve'&&!await fulfill(b.order_ref))return fail('Order requires gateway verification or was already processed.')
@@ -75,6 +113,12 @@ export async function manage(res,b){
       await q('DELETE FROM store_sessions WHERE user_id=?',[id])
     })
   }else if(s==='settings'){
+    if(a==='test_email'){
+      if(!emailOK(b.test_to))return fail('Enter a valid email.')
+      try{await mail(b.test_to,'SMTP test','Your store email configuration is working.')}
+      catch{return fail('Email not sent. Check saved SMTP settings.')}
+      return redirect(res,back,'Test email sent.')
+    }
     await transaction(async q=>{
       for(const key of [...keys,...privateKeys])if(Object.hasOwn(b,key)&&(!privateKeys.includes(key)||b[key].trim()))await q('INSERT INTO settings(key_name,key_value) VALUES(?,?) ON DUPLICATE KEY UPDATE key_value=VALUES(key_value)',[key,b[key].trim()])
     })

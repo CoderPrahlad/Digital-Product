@@ -1,4 +1,4 @@
-import {records,sections} from '../../server/management.mjs'
+import {managementData,sections} from '../../server/management.mjs'
 import dynamic from 'next/dynamic'
 import Editors from '../../components/Editors'
 import Head from 'next/head'
@@ -15,7 +15,7 @@ export async function getServerSideProps({req,res,query,params}){
   if(site.admin===(section==='login'))return {redirect:{destination:site.admin?'/admin/dashboard.php':'/admin/login.php',permanent:false}}
   if(site.admin&&sections.includes(section)){
     site.page=Math.min(100000,Math.max(0,parseInt(query.page,10)||0))
-    site.records=await records(section,Number(query.id)||0,site.page)
+    Object.assign(site,await managementData(section,Number(query.id)||0,site.page,query))
   }
   return {props:{site,section}}
 }
@@ -37,7 +37,7 @@ export default function Admin({site,section}){
   const [open,set]=useState(false)
   const alerts=site.messages.map((m,i)=><p key={i} className="alert" role="status">{m}</p>)
   const head=<Head><title>{section+' — '+site.site}</title>
-    {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/admin/assets/workspace.css','/account.css',section==='dashboard'&&'/overview.css',section==='demos'&&'/admin/assets/demos.css',section==='products'&&'/products-admin.css'].filter(Boolean).map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
+    {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/admin/assets/workspace.css','/account.css',site.records&&'/admin/assets/management.css',section==='dashboard'&&'/overview.css',section==='demos'&&'/admin/assets/demos.css',section==='products'&&'/products-admin.css'].filter(Boolean).map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
   if(section==='login')return <>{head}<form style={{maxWidth:420,margin:'15vh auto'}} className="ac-card" method="post" action="/staff-login.php">
     <h1>{site.setup?'Create Admin':'Admin Login'}</h1>{alerts}<Token site={site} action={site.setup?'create':'login'}/>
     <label>Username<input className="form-control" name="username" required/></label>
@@ -50,7 +50,8 @@ export default function Admin({site,section}){
     <aside id="adminSidebar" className={'admin-sidebar'+(open?' open ac-open':'')}>
     <button className="btn ac-menu" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/admin/dashboard.php">⚡ {site.site}</a>
     <nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Analytics','Settings','View Site','Logout'].map((name,i)=><Fragment key={name}>
-    {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={i===10?'/':'/admin/'+name.toLowerCase()+'.php'}>{icons[i]} {name}</a></Fragment>)}</nav>
+    {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={i===10?'/':'/admin/'+name.toLowerCase()+'.php'}>{icons[i]} {name}</a>
+    {i===9&&['Coupons','Reviews','Payouts','Messages','Newsletter'].map((entry,j)=><a key={entry} className={section===entry.toLowerCase()?'active':''} href={'/admin/'+entry.toLowerCase()+'.php'}>{icons[[4,2,6,7,8][j]]} {entry}</a>)}</Fragment>)}</nav>
     </aside><main className="admin-main">{alerts}
     {site.records?<Management site={site} section={section}/>:section==='categories'?<Categories site={site}/>:section==='dashboard'?<Overview d={site.metrics}/>:<Editors site={site} section={section}/>}</main></div>
 }

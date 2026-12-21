@@ -41,7 +41,7 @@ export async function getServerSideProps({req,res,params,query}){
     const id=Number(query.product_id)
     if(!Number.isSafeInteger(id))return {notFound:true}
     if(!uid)return {redirect:{destination:'/login.php?next='+encodeURIComponent('checkout.php?product_id='+id),permanent:false}}
-    data=await checkout(id)
+    data=await checkout(id,uid)
     if(!data)return {notFound:true}
   }else if(view==='reset_password'){
     const email=text(query.email),token=text(query.token)

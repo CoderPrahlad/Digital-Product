@@ -15,10 +15,11 @@ export async function gateways(){
   ])if(!list.some(r=>r.type===g.type))list.push({...g,enabled:1})
   return list.filter(g=>g.enabled&&(g.type==='crypto'?g.upi_id:g.type==='upi'?g.upi_id:g.key_id&&g.key_secret))
 }
-export async function checkout(id){
-  const [p]=await rows("SELECT id,title,COALESCE(NULLIF(discount_price,0),price) amount FROM products WHERE id=? AND status='active'",[id])
+export async function checkout(id,uid){
+  const [p]=await rows("SELECT id,title,image,slug,price,discount_price,(SELECT email FROM users WHERE id=?) email,COALESCE(NULLIF(discount_price,0),price) amount FROM products WHERE id=? AND status='active'",[uid,id])
   if(!p)return null
-  const methods=(await gateways()).map(g=>({id:g.id,name:g.name,type:g.type,address:g.upi_id||'',network:g.upi_name||''}))
+  const [available,cfg]=await Promise.all([gateways(),configFor(['payment_mode'])])
+  const methods=available.filter(g=>g.type==='crypto'||(cfg.PAYMENT_MODE==='manual'?g.type==='upi':cfg.PAYMENT_MODE==='automatic'?g.type!=='upi':true)).map(g=>({id:g.id,name:g.name,type:g.type,address:g.upi_id||'',network:g.upi_name||''}))
   const value=methods.some(m=>m.type==='crypto')?await exchange():0
   return {product:p,methods:methods.filter(m=>m.type!=='crypto'||value>0),rate:value}
 }

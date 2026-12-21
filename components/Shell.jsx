@@ -90,6 +90,7 @@ export default function Shell({site:s,view,children,q,title}){
       {styles.filter(Boolean).map(href=><link key={href} rel="stylesheet" href={href}/>)}
       <title>{title+' — '+s.site}</title>
       {view==='demo'&&<link rel="stylesheet" href="/assets/css/demo.css"/>}
+      {['checkout','usdt_checkout'].includes(view)&&<link rel="stylesheet" href="/checkout.css"/>}
       {view==='product'&&<link rel="stylesheet" href="/detail.css"/>}
     </Head>
     {s.maintenance?<div className="maintenance"><div style={{fontSize:52}}>🛠️</div><h1>We'll be right back</h1><p>{s.site} is currently undergoing scheduled maintenance.<br/>Please check back again shortly.</p></div>:<>

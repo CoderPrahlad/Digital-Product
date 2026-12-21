@@ -1,0 +1,22 @@
+﻿.pay-page{padding-top:14px;padding-bottom:30px}
+.pay-page .checkout-wrap{align-items:start;padding-top:24px}
+.pay-page .checkout-wrap>section{min-width:0;overflow-wrap:anywhere}
+.pay-page .checkout-form h3{margin-bottom:20px}
+.pay-page .pay-cover{width:100%;display:block;border-radius:10px;margin-bottom:16px;border:1px solid var(--border)}
+.pay-page .summary-row{align-items:center;gap:12px;font-size:14px}
+.pay-page .pay-total strong:last-child{font-size:22px;color:#a78bfa}
+.pay-page .pay-saving{color:var(--success)}
+.pay-page .pay-code,.pay-page .pay-choices{display:flex;gap:8px;margin:18px 0 8px}
+.pay-page .pay-choices{flex-wrap:wrap}
+.pay-page .pay-code input{min-width:0;flex:1}
+.pay-page .pay-delivery{margin-top:20px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);border-radius:var(--radius-sm);padding:14px;font-size:13px;color:var(--success);line-height:1.7}
+.pay-page .pay-provider{padding:18px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;color:var(--muted2);margin-bottom:14px}
+.pay-page .upi-id-pill{max-width:100%;flex-wrap:wrap;justify-content:center;border-radius:18px}
+.pay-page .upi-qr-card svg{width:100%;height:auto}
+.pay-page .form-group{display:block;margin:16px 0;font-size:14px;font-weight:600}
+.pay-page .form-group input{margin-top:7px}
+.pay-page .form-hint,.pay-page [role=status]{display:block;margin-top:6px;color:var(--muted2);font-size:12px;font-weight:400}
+.pay-page .upi-send-label strong{color:var(--primary);font-size:16px}
+@media(min-width:861px){.pay-page .upi-app-divider{display:none}}
+@media(max-width:860px){.pay-page .checkout-wrap{grid-template-columns:minmax(0,1fr);gap:18px}.pay-page .pay-cover{max-height:180px;object-fit:contain}}
+:root[data-theme=light] .pay-page :is(.upi-id,.pay-total strong:last-child){color:var(--primary)}

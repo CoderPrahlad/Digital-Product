@@ -1,0 +1,35 @@
+﻿.store-admin .admin-main,.store-admin .s2col>*{min-width:0}
+.store-admin .s2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.store-admin .admin-main .stabs-wrap{flex-wrap:wrap;gap:6px}
+.store-admin .admin-main .stab-btn{white-space:nowrap;cursor:pointer}
+.store-admin .section-card :is(p,code){overflow-wrap:anywhere;line-height:1.65;font-size:.9rem;margin-bottom:14px}
+.store-admin .section-card h3{margin-bottom:18px}
+.store-admin .section-card .form-group{min-width:0;margin-bottom:16px}
+.store-admin .section-card .form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.manage-table{max-width:100%;overflow-x:auto}
+.manage-table table{width:100%;border-collapse:collapse;text-align:left;font-size:.875rem}
+.manage-table :is(th,.btn){white-space:nowrap}
+.store-admin .manage-table td{white-space:normal;overflow-wrap:anywhere;min-width:72px;max-width:320px;line-height:1.55}
+.store-admin .manage-table td:first-child{min-width:44px}
+.manage-table td:is([data-field=email],[data-field=message],[data-field=body],[data-field=title]){min-width:175px}
+.manage-table td:is([data-field=joined],[data-field=phone],[data-field=created_at]){min-width:115px}
+.manage-muted,.manage-table small,.manage-empty{color:var(--muted,#94a3b8);font-size:.84rem}
+.manage-table small{display:block}
+.store-admin .manage-table .manage-empty{text-align:center;padding:42px}
+.manage-badge{display:inline-block;padding:4px 10px;border-radius:20px;background:#8865ff20;color:#b598ff;font-size:11px;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.manage-badge:is([data-state=active],[data-state=approved],[data-state=paid],[data-state=delivered]){background:#10b98120;color:#23c892}
+.manage-badge:is([data-state=rejected],[data-state=disabled],[data-state=refunded]){background:#ef444420;color:#fb7185}
+.manage-badge:is([data-state=seller],[data-state=pending]),.manage-rating{background:#f59e0b18;color:#fbbf24}
+.manage-good{color:#10b981}
+.manage-actions,.manage-between{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.manage-actions{min-width:130px}
+.manage-actions .form-control{padding:6px 10px;max-width:180px}
+.manage-actions details[open] summary{margin-bottom:8px}
+.manage-between{justify-content:space-between;margin:16px 0}
+.manage-chart{height:190px;display:flex;align-items:end;gap:4px;border-bottom:1px solid #7987ae44}
+.manage-chart div{flex:1;background:linear-gradient(#9363ff,#365dee);border-radius:5px 5px 0 0}
+@media(max-width:850px){
+.store-admin .s2col,.store-admin .section-card .form-row{grid-template-columns:minmax(0,1fr)}
+.store-admin .admin-main .stabs-wrap{flex-wrap:nowrap;overflow-x:auto}
+.store-admin .admin-main .role-filter{flex-wrap:wrap}
+}

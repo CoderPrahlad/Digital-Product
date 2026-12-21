@@ -13,11 +13,11 @@ export async function matches(pass,stored){
   return /^\$2[aby]\$/.test(stored)&&compare(pass,stored.replace('$2y$','$2b$'))
 }
 export async function mail(to,subject,text){
-  const e=await configFor(['smtp_host','smtp_port','smtp_user','smtp_pass','mail_from'])
+  const e=await configFor(['smtp_host','smtp_port','smtp_user','smtp_pass','mail_from','mail_from_name'])
   if(!e.SMTP_HOST||!e.MAIL_FROM)throw Error('SMTP configuration missing')
   const port=Number(e.SMTP_PORT||587)
   const smtp=nodemailer.createTransport({host:e.SMTP_HOST,port,secure:port===465,requireTLS:port!==465,auth:{user:e.SMTP_USER,pass:e.SMTP_PASS}})
-  await smtp.sendMail({from:e.MAIL_FROM,to,subject,text,disableFileAccess:true,disableUrlAccess:true})
+  await smtp.sendMail({from:{address:e.MAIL_FROM,name:e.MAIL_FROM_NAME||''},to,subject,text,disableFileAccess:true,disableUrlAccess:true})
 }
 export function afterLogin(role,next){
   if(typeof next==='string'&&/^(?:product|checkout|usdt_checkout|wishlist|dashboard|search|demo|success)\.php(?:\?[^#\r\n]*)?$/.test(next))return '/'+next
