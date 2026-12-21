@@ -27,9 +27,7 @@ function DemoEditor({site}){
           </div>
           <div className="de-card-actions">
             <a className="btn btn-primary btn-sm" href={'/admin/demos.php?id='+item.id+'#demo-editor'}>Edit</a>
-            <form method="post" action={'/staff-demo.php?id='+item.id} onSubmit={e=>{
-              if(!confirm('Delete the demo card for “'+item.demo_name+'” and its demo links? The product will stay unchanged.'))e.preventDefault()
-            }}>
+            <form method="post" action={'/staff-demo.php?id='+item.id}>
               <input type="hidden" name="csrf_token" value={site.csrf}/>
               <input type="hidden" name="action" value="delete_demo"/>
               <button type="submit" className="btn btn-danger btn-sm">Delete</button>
@@ -80,7 +78,7 @@ function Products({site}){
   const [preview,show]=useState(p.image?image(p.image):'')
   const action='/staff-product.php'
   const token=<input type="hidden" name="csrf_token" value={csrf}/>
-  const command=(key,id,label,extra={})=><button className="btn btn-outline btn-sm" type="button" onClick={()=>{if(!confirm(label+'?'))return
+  const command=(key,id,label,extra={})=><button className="btn btn-outline btn-sm" type="button" onClick={()=>{
     const form=document.createElement('form')
     form.method='post';form.action=action
     for(const [name,value] of Object.entries({[key]:id,csrf_token:csrf,...extra})){
@@ -123,8 +121,8 @@ function Products({site}){
           <td><div className="product-actions"><a className="btn btn-primary btn-sm" href={'?edit='+i.id+'#product-form'}>Edit</a>
             <a className="btn btn-outline btn-sm" href={'/product.php?slug='+encodeURIComponent(i.slug)}>View</a>
             {command('delete',i.id,'Delete product')}</div>
-          {waiting(i)&&<>{command('approve_vendor',i.id,'Approve listing')}<form action={action} method="post" onSubmit={e=>{const reason=prompt('Reason for rejection');if(reason===null)e.preventDefault();else e.currentTarget.elements.reject_reason.value=reason}}>
-        {token}<input type="hidden" name="reject_vendor" value={i.id}/><input type="hidden" name="reject_reason"/><button className="btn btn-danger btn-sm">Reject</button></form></>}</td>
+          {waiting(i)&&<>{command('approve_vendor',i.id,'Approve listing')}<form action={action} method="post">
+        {token}<input type="hidden" name="reject_vendor" value={i.id}/><input className="form-control" name="reject_reason" aria-label="Reason for rejection" placeholder="Reason (optional)"/><button className="btn btn-danger btn-sm">Reject</button></form></>}</td>
     </tr>)}</tbody></table></div></section>
     <section className="section-card" id="product-form" style={{display:tab==='product-form'?'block':'none'}}><h2>{p.id?'Edit product':'Add product'}</h2>
     <form method="post" action={action} encType="multipart/form-data" className="pf-compact">

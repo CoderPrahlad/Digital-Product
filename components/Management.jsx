@@ -37,10 +37,16 @@ export default function Management({section,site}){
           {Object.entries(item).map(([k,v])=>v!==null&&v!==''&&<span key={k} style={{overflowWrap:'anywhere'}}><b>{k.replaceAll('_',' ')}</b> {k==='payment_proof'?<a href={'/uploads/proofs/'+encodeURIComponent(v)}>View proof</a>:String(v)} </span>)}
           {section==='users'&&<a href={'/admin/user_view.php?id='+item.id}>Edit account</a>}
           {section==='gateways'&&<details><summary>Edit</summary><Editor section={section} token={token} item={item}/></details>}
-          {!!buttons.length&&<form method="post" action="/admin/manage.php" onSubmit={e=>{if(!confirm(e.nativeEvent.submitter.value+' this record?'))e.preventDefault()}}>
+          {!!buttons.length&&<form method="post" action="/admin/manage.php">
             {token}<input type="hidden" name="id" value={item.id}/><input type="hidden" name="order_ref" value={item.order_ref||''}/>
             {['orders','payouts'].includes(section)&&<input name="note" aria-label="Note" placeholder="Note" className="form-control"/>}
-            {buttons.map(a=><button key={a} className="btn btn-outline" name="action" value={a}>{a==='refund'?'Refund to store wallet':a==='approve'&&section==='orders'?'Confirm verified payment':a}</button>)}
+            {buttons.map(a=>{
+              const label=a==='refund'?'Refund to store wallet':a==='approve'&&section==='orders'?'Confirm verified payment':a
+              const financial=section==='payouts'||(section==='orders'&&a!=='resend')
+              return financial?<details key={a}><summary>{label}</summary>
+                <button className="btn btn-outline" name="action" value={a}>Confirm {a} - {item.amount}</button>
+              </details>:<button key={a} className="btn btn-outline" name="action" value={a}>{label}</button>
+            })}
           </form>}
         </div>
       })}

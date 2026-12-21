@@ -189,13 +189,6 @@ document.querySelectorAll('.flash-toast').forEach(el => {
   el.remove();
 });
 
-// ---- CONFIRM ----
-document.querySelectorAll('.confirm-action').forEach(el => {
-  el.addEventListener('click', e => {
-    if (!confirm(el.dataset.confirm || 'Are you sure?')) e.preventDefault();
-  });
-});
-
 // ---- SUBMIT BUTTON LOADING STATE (login / register / checkout / all forms) ----
 (function () {
   document.querySelectorAll('form').forEach(function (form) {

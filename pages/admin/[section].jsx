@@ -31,7 +31,7 @@ function Categories({site}){
     <div className="cat-card-top"><div className="cat-card-icon"><svg className="metric-icon" viewBox="0 0 24 24" fill="none" strokeWidth="1.65" strokeLinejoin="round" aria-hidden="true"><path d="M3 19V5a2 2 0 0 1 2-2h5l3 4h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></svg></div><span className="cat-card-id">#{c.id}</span></div>
     <h4 className="cat-card-name">{c.name}</h4><div className="cat-card-meta"><span className="cat-card-count">{c.product_count}</span> {+c.product_count===1?'product':'products'}</div>
     <div className="cat-card-actions"><button className="btn btn-outline btn-sm" onClick={()=>{set(c);document.querySelector('.admin-main')?.scrollTo(0,0)}}>Edit category</button>
-    <form method="post" action="/staff-category.php" onSubmit={e=>{if(!confirm('Delete '+c.name+'? Products will become uncategorized.'))e.preventDefault()}}><Token site={site} action="delete" id={c.id}/><button className="btn btn-sm btn-danger" aria-label={'Delete '+c.name}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M2 6h20M9 6V3h6v3M5 6l1 15h12l1-15M10 9v9m4-9v9"/></svg></button></form></div></div>)}</div></>
+    <form method="post" action="/staff-category.php"><Token site={site} action="delete" id={c.id}/><button className="btn btn-sm btn-danger" aria-label={'Delete '+c.name}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M2 6h20M9 6V3h6v3M5 6l1 15h12l1-15M10 9v9m4-9v9"/></svg></button></form></div></div>)}</div></>
 }
 export default function Admin({site,section}){
   const [open,set]=useState(false)

@@ -114,7 +114,7 @@ function Content({d,site,tab}){
   return <>{tab==='overview'&&summary}<div className="ac-line"><h2>My Products ({d.products.length})</h2><a className="btn btn-primary" href="?tab=sell">+ Add Product</a></div>
     {d.products.map(p=><div className="ac-line" key={p.id}><b>{p.title}</b>{money(+p.seller_base_price||p.price)} · {p.approval_status} {p.reject_reason}
     {p.status==='active'&&<a href={product(p)}>View</a>}<a className="btn btn-outline" href={'?tab=edit&pid='+p.id}>Edit</a>
-    <form method="post" action="/account-action.php" onSubmit={e=>{if(!confirm('Delete this product?'))e.preventDefault()}}><input type="hidden" name="csrf_token" value={csrf}/><button className="btn btn-danger" name="delete_product" value={p.id}>Delete</button></form></div>)}</>
+    <form method="post" action="/account-action.php"><input type="hidden" name="csrf_token" value={csrf}/><button className="btn btn-danger" name="delete_product" value={p.id}>Delete</button></form></div>)}</>
 }
 export default function Account({site,data:d,view}){
   const seller=site.role==='seller'&&view==='dashboard'
