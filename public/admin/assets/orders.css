@@ -21,7 +21,7 @@ th.cb-col, td.cb-col { width:44px; text-align:center; padding-left:8px !importan
 .order-cb { width:16px; height:16px; cursor:pointer; accent-color:#7c3aed; }
 .no-cb { color:var(--border); font-size:18px; line-height:1; }
 .store-admin .order-detail{align-items:stretch}
-.order-field{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.order-field{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
 .order-field dt,.order-detail p{color:var(--muted)}
 .order-field dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0}
 .order-field code{white-space:normal}
@@ -30,3 +30,7 @@ th.cb-col, td.cb-col { width:44px; text-align:center; padding-left:8px !importan
 .order-controls .alert{margin-bottom:26px}
 .order-controls hr{border:0;border-top:1px solid var(--border);margin:16px 0}
 .order-controls summary::-webkit-details-marker{display:none}
+
+.store-admin .admin-main .order-detail > .section-card:first-child{padding:18px;align-self:start}
+.store-admin .admin-main .order-detail > .section-card:first-child h3{font-size:15px;margin-bottom:12px;padding-bottom:12px}
+.store-admin .admin-main .order-detail > .section-card:first-child p{font-size:13px;margin-bottom:8px}
