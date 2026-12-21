@@ -5,7 +5,7 @@ import {origin,redirect} from './session.mjs'
 import {fulfill,reject} from './commerce.mjs'
 const queries={
   analytics:"SELECT DATE(created_at) day,COUNT(*) orders_count,SUM(IF(status IN ('paid','delivered'),amount,0)) revenue FROM orders GROUP BY DATE(created_at) ORDER BY day DESC",
-  orders:'SELECT o.id,o.order_ref,u.email,p.title,o.status,o.amount,o.payment_method,o.utr_number,o.crypto_amount,o.payment_proof,o.razorpay_order_id,o.created_at FROM orders o JOIN users u ON u.id=o.user_id JOIN products p ON p.id=o.product_id ORDER BY o.id DESC',
+  orders:'SELECT o.id,o.order_ref,u.name,u.email,o.razorpay_payment_id,p.title,o.status,o.amount,o.payment_method,o.utr_number,o.crypto_amount,o.payment_proof,o.razorpay_order_id,o.created_at FROM orders o JOIN users u ON u.id=o.user_id JOIN products p ON p.id=o.product_id ORDER BY o.id DESC',
   users:"SELECT u.id,u.name,u.email,u.phone,u.role,u.wallet_balance,u.created_at,(SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id AND o.status IN ('paid','delivered')) orders_paid FROM users u ORDER BY u.id DESC",
   user_view:'SELECT id,name,email,phone,role,wallet_balance,created_at FROM users WHERE id=?',
   coupons:'SELECT id,code,type,value,min_order,max_uses,used_count,expires_at,active FROM coupons ORDER BY id DESC',
@@ -22,13 +22,29 @@ export const sections=[...Object.keys(queries),'settings']
 export async function managementData(section,id,page,query){
   if(section==='marketplace'){
     const [vendors,withdrawals,records]=await Promise.all([
-      rows("SELECT u.id,u.name,u.email,u.created_at,COALESCE(e.total_sales,0) total_sales,COALESCE(e.unpaid,0) unpaid,COALESCE(e.total_earned,0) total_earned,(SELECT COUNT(*) FROM products p WHERE p.seller_id=u.id AND p.id NOT IN (SELECT product_id FROM store_archived_products)) total_products FROM users u LEFT JOIN (SELECT seller_id,COUNT(*) total_sales,SUM(seller_amount) total_earned,SUM(IF(payout_status='unpaid',seller_amount,0)) unpaid FROM seller_earnings GROUP BY seller_id) e ON e.seller_id=u.id WHERE u.role='seller' ORDER BY u.id DESC"),
+      rows("SELECT u.id,u.name,u.email,u.payout_upi,u.created_at,COALESCE(e.total_sales,0) total_sales,COALESCE(e.unpaid,0) unpaid,COALESCE(e.total_earned,0) total_earned,(SELECT COUNT(*) FROM products p WHERE p.seller_id=u.id AND p.id NOT IN (SELECT product_id FROM store_archived_products)) total_products FROM users u LEFT JOIN (SELECT seller_id,COUNT(*) total_sales,SUM(seller_amount) total_earned,SUM(IF(payout_status='unpaid',seller_amount,0)) unpaid FROM seller_earnings GROUP BY seller_id) e ON e.seller_id=u.id WHERE u.role='seller' ORDER BY u.id DESC"),
       rows("SELECT * FROM ("+queries.payouts+") w WHERE status='pending' ORDER BY id"),
       rows("SELECT * FROM ("+queries.marketplace+") p WHERE approval_status='pending' ORDER BY id")
     ])
     return {vendors,withdrawals,records}
   }
-  const groups={users:['users','role'],orders:['orders','status'],newsletter:['newsletter_subscribers','status'],reviews:['reviews','status'],payouts:['withdraw_requests','status']}
+  if(section==='orders'){
+    const filter=['pending','paid','delivered','rejected','refunded'].includes(query.status)?query.status:'all'
+    const search=typeof query.q==='string'?query.q.trim().slice(0,150):''
+    const conditions=[],params=[]
+    if(filter!=='all'){conditions.push('o.status=?');params.push(filter)}
+    if(search){
+      conditions.push("LOCATE(?,CONCAT_WS(' ',o.order_ref,u.name,u.email,o.utr_number,o.razorpay_order_id,o.razorpay_payment_id,p.title))>0")
+      params.push(search)
+    }
+    const where=conditions.length?' WHERE '+conditions.join(' AND '):''
+    const [records,counts]=await Promise.all([
+      rows(queries.orders.replace(' ORDER BY',where+' ORDER BY')+' LIMIT 50 OFFSET '+page*50,params),
+      rows('SELECT status,COUNT(*) n FROM orders GROUP BY status')
+    ])
+    return {page,filter,search,records,counts:Object.fromEntries(counts.map(c=>[c.status,c.n]))}
+  }
+  const groups={users:['users','role'],newsletter:['newsletter_subscribers','status'],reviews:['reviews','status'],payouts:['withdraw_requests','status']}
   const result={page}
   if(Object.hasOwn(groups,section)){
     const [table,key]=groups[section]
@@ -137,8 +153,11 @@ export async function manage(res,b){
     await rows('INSERT INTO coupons(code,type,value,min_order,max_uses,expires_at,active) VALUES(?,?,?,?,?,?,1)',[b.code.trim().toUpperCase(),b.type,b.value,+b.min_order||0,+b.max_uses||0,b.expires_at||null])
   }else if(s==='gateways'&&a==='save'){
     if(!b.name||!['upi','crypto','watchpays','razorpay'].includes(b.type))return fail('Check gateway details.')
+    const manual=['upi','crypto'].includes(b.type)
+    if(manual?(!b.upi_id?.trim()||!b.upi_name?.trim()):!b.key_id?.trim())return fail('Complete the gateway details.')
+    if(!manual&&!b.key_secret?.trim()&&(!+id||!(await rows("SELECT id FROM payment_gateways WHERE id=? AND type=? AND COALESCE(key_secret,'')<>''",[id,b.type])).length))return fail('Enter the gateway secret.')
     const data=[b.name,b.type,b.key_id||'',b.key_secret||null,b.upi_id||'',b.upi_name||'',+b.sort_order||0]
-    if(+id)await rows('UPDATE payment_gateways SET name=?,type=?,key_id=?,key_secret=COALESCE(?,key_secret),upi_id=?,upi_name=?,sort_order=? WHERE id=?',[...data,id])
+    if(+id)await rows('UPDATE payment_gateways SET name=?,type=?,key_id=?,key_secret=IF(?,NULL,COALESCE(?,key_secret)),upi_id=?,upi_name=?,sort_order=? WHERE id=?',[...data.slice(0,3),manual,...data.slice(3),id])
     else await rows('INSERT INTO payment_gateways(name,type,key_id,key_secret,upi_id,upi_name,sort_order) VALUES(?,?,?,?,?,?,?)',data)
   }else{
     const statements={

@@ -39,3 +39,21 @@
 .status-ring{width:170px;height:170px;border-radius:50%;margin:20px auto;mask:radial-gradient(circle,transparent 46%,black 47%)}
 .store-admin :is(.an-stat-icon,.stat-icon) svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7}
 .store-admin .an-chart-card{min-width:0}
+
+.store-admin .commerce-list{max-width:100%;overflow:auto}
+.store-admin .commerce-list table{width:100%;min-width:800px;border-collapse:collapse;text-align:left}
+.store-admin .commerce-list :is(td,th){white-space:nowrap}
+.store-admin .commerce-list .gateway-detail{white-space:normal;overflow-wrap:anywhere;color:var(--muted);max-width:360px}
+.store-admin .commerce-list .btn-success{background:#10b981;color:white}
+.store-admin .gateway-editor{scroll-margin-top:70px}
+.store-admin .gateway-editor .form-group label{display:block;margin-bottom:8px}
+.store-admin .gateway-editor .form-hint{font-size:12px;margin:5px 0 0;color:var(--muted)}
+.store-admin .order-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.store-admin .admin-topbar h1 small{font-size:14px;font-weight:400;letter-spacing:normal;color:var(--muted)}
+.store-admin .admin-topbar h1 .manage-badge{vertical-align:middle;letter-spacing:normal;text-transform:none}
+.store-admin .order-search input[type=search]{flex:1;min-width:0}
+.store-admin[data-page=orders] .commerce-list table{min-width:940px}
+.store-admin[data-page=orders] .commerce-list td:nth-child(4){max-width:260px;overflow-wrap:anywhere;white-space:normal}
+.store-admin[data-page=marketplace] .manage-table td[data-field=vendor]{min-width:150px}
+.store-admin[data-page=marketplace] .manage-table td[data-field=vendor] small{margin-top:5px}
+@media(max-width:700px){.store-admin .admin-main .order-search .btn{flex:none}.store-admin .admin-topbar{flex-wrap:wrap;gap:12px}}

@@ -1,3 +1,4 @@
+import {Orders,Gateways} from './CommerceAdmin'
 import {Line} from './Overview'
 import {icons} from './Icons'
 import {useState} from 'react'
@@ -14,7 +15,7 @@ const commands={
   payouts:['paid','rejected'],coupons:['toggle','delete'],gateways:['toggle','delete']
 }
 const columns={
-  vendors:'name email total_products total_sales total_earned unpaid joined',
+  vendors:'vendor payout_upi total_products total_sales total_earned unpaid',
   users:'id name email phone role orders_paid joined',
   orders:'order_ref email title amount payment_method status created_at',
   reviews:'product name rating title body status',
@@ -29,7 +30,7 @@ const columns={
   analytics:'day orders_count revenue',
   top:'title sales revenue'
 }
-const labels={id:'ID',orders_paid:'Paid Orders',order_ref:'Order Ref',title:'Product',payment_method:'Method',usage:'Used / Max',active:'Status',enabled:'Status',is_read:'Status',joined:'Joined',created_at:'Date',subscribed_at:'Subscribed',key_id:'Key ID',key_secret:'Secret key',upi_id:'UPI ID / Wallet address',upi_name:'Payee / Network',payout_upi:'UPI ID',expires_at:'Expires',orders_count:'Orders',approval_status:'Approval'}
+const labels={total_products:"Products",total_sales:"Sales",id:'ID',orders_paid:'Paid Orders',order_ref:'Order Ref',title:'Product',payment_method:'Method',usage:'Used / Max',active:'Status',enabled:'Status',is_read:'Status',joined:'Joined',created_at:'Date',subscribed_at:'Subscribed',key_id:'Key ID',key_secret:'Secret key',upi_id:'UPI ID / Wallet address',upi_name:'Payee / Network',payout_upi:'UPI ID',expires_at:'Expires',orders_count:'Orders',approval_status:'Approval'}
 const label=k=>labels[k]||k.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())
 const money=v=>'₹'+Number(v||0).toLocaleString('en-IN',{maximumFractionDigits:2})
 function badge(value){
@@ -37,6 +38,9 @@ function badge(value){
 }
 function cell(k,r){
   const v=r[k]
+  if(k==='vendor')return <><strong>{r.name}</strong><small>{r.email}</small></>
+  if(k==='payout_upi'&&!v)return <span style={{color:'var(--danger)'}}>Not set</span>
+  if(k==='unpaid'||k==='total_earned')return <span style={k==='unpaid'?{color:'var(--success)',fontWeight:700}:undefined}>&#8377;{Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
   if(k==='joined')return new Date(r.created_at.slice(0,10)+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',day:'2-digit',month:'short',year:'numeric'})
   if(k==='details')return r.upi_id||r.key_id||'—'
   if(k==='usage')return r.used_count+' / '+(r.max_uses||'∞')
@@ -68,7 +72,8 @@ function Editor({section,item={},token}){
   </form>
 }
 function Actions({section,item,token,edit}){
-  if(section==='users'||section==='vendors')return <a className="btn btn-outline btn-sm" href={'/admin/user_view.php?id='+item.id}>View</a>
+  if(section==='vendors')return <a className="btn btn-primary btn-sm" href={'/admin/user_view.php?id='+item.id}>Manage &rarr;</a>
+  if(section==='users')return <a className="btn btn-outline btn-sm" href={'/admin/user_view.php?id='+item.id}>View</a>
   if(section==='marketplace')return <a className="btn btn-outline btn-sm" href={'/admin/products.php?edit='+item.id+'#product-form'}>View Product</a>
   let buttons=commands[section]||[]
   if(section==='orders')buttons=item.status==='pending'?(item.payment_method==='razorpay'?['reject']:['approve','reject']):['paid','delivered'].includes(item.status)?['resend','refund']:[]
@@ -91,7 +96,7 @@ function Actions({section,item,token,edit}){
 function Table({section,rows,token,edit}){
   const keys=columns[section].split(' ')
   return <div className="table-wrap manage-table"><table>
-    <thead><tr>{keys.map(k=><th key={k}>{k==='title'&&section==='reviews'?'Title':label(k)}</th>)}{token&&<th>Actions</th>}</tr></thead>
+    <thead><tr>{keys.map(k=><th key={k}>{k==='title'&&section==='reviews'?'Title':label(k)}</th>)}{token&&<th>{section==='vendors'?'Action':'Actions'}</th>}</tr></thead>
     <tbody>
       {!rows.length&&<tr><td className="manage-empty" colSpan={keys.length+Number(!!token)}>No records found.</td></tr>}
       {rows.map((item,i)=><tr key={item.id||i}>
@@ -119,10 +124,11 @@ function Marketplace({site}){
   const tabs=['Pending Withdrawals','Pending Approvals','All Vendors']
   const lists=[withdrawals,records,vendors]
   return <>
-    <div className="admin-topbar"><h1>Marketplace</h1><a className="btn btn-outline" href="/admin/payouts.php">Vendor Payouts</a></div>
-    <div className="stat-grid">{[vendors.length,money(sum('unpaid')),withdrawals.length,sum('total_sales')].map((n,i)=><div key={i} className="stat-card"><div className="stat-icon">{icons[[7,6,8,5][i]]}</div><div><h3>{n}</h3><p>{['Total Vendors','Total Unpaid','Pending Withdrawals','Total Sales'][i]}</p></div></div>)}</div>
-    <nav className="stabs-wrap">{tabs.map((name,i)=><button key={name} className={'stab-btn'+(tab===i?' active':'')} onClick={()=>set(i)}>{name} ({lists[i].length})</button>)}</nav>
-    <section className="section-card"><h3>{tabs[tab]}</h3>
+    <div className="admin-topbar"><h1>Marketplace</h1></div>
+    <div className="stat-grid">{[vendors.length,money(sum('unpaid')),withdrawals.length+records.length,sum('total_sales')].map((n,i)=><div key={i} className="stat-card"><div className="stat-icon" style={{color:['#a78bfa','#10d499',n?'#fbbf24':'#10d499','#60a5fa'][i],background:['#a78bfa20','#10d49920',n?'#fbbf2420':'#10d49920','#60a5fa20'][i]}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={['M15 21v-2a6 6 0 00-12 0v2M9 3a4 4 0 100 8 4 4 0 100-8M16 4a4 4 0 010 7M17 14q5 1 5 7','M5 4h14M5 9h14M6 4h4a5 5 0 010 10H6l8 8',n?'M12 6v6l4 2M22 12a10 10 0 11-20 0 10 10 0 0120 0':'M8 12l3 3 6-7M22 12a10 10 0 11-20 0 10 10 0 0120 0','M2 3h4l3 13h10l3-10H7M11 20a1 1 0 11-2 0 1 1 0 012 0M20 20a1 1 0 11-2 0 1 1 0 012 0'][i]}/></svg></div><div><h3>{n}</h3><p>{['Total Vendors','Total Unpaid',n?'Pending':'All caught up!','Total Sales'][i]}</p></div></div>)}</div>
+    <nav className="stabs-wrap">{tabs.map((name,i)=>(i===2||lists[i].length>0)&&<button key={name} className={'stab-btn'+(tab===i?' active':'')} onClick={()=>set(i)}>{name} ({lists[i].length})</button>)}</nav>
+    <section className="section-card"><h3>{tabs[tab]} ({lists[tab].length})</h3>
       {tab===1&&<a className="btn btn-primary btn-sm" href="/admin/products.php?vendor=pending">Review seller listings</a>}
       <Table section={['payouts','marketplace','vendors'][tab]} rows={lists[tab]} token={<><input type="hidden" name="csrf_token" value={site.csrf}/><input type="hidden" name="section" value={tab===0?'payouts':'marketplace'}/></>}/>
     </section>
@@ -165,14 +171,15 @@ function Analytics({site}){
 export default function Management({section,site}){
   const {records,page,counts,filter}=site
   const [editing,edit]=useState(null)
-  const [search,find]=useState('')
   const token=<><input type="hidden" name="csrf_token" value={site.csrf}/><input type="hidden" name="section" value={section}/></>
+  if(section==='orders')return <Orders site={site} token={token} Actions={Actions}/>
+  if(section==='gateways')return <Gateways site={site} token={token}/>
   if(section==='settings')return <Settings site={site} token={token}/>
   if(section==='user_view')return <Profile site={site} token={token}/>
   if(section==='marketplace')return <Marketplace site={site}/>
   if(section==='analytics')return <Analytics site={site}/>
   const filterKey=section==='users'?'role':'status'
-  const visible=search?records.filter(r=>Object.values(r).join(' ').toLowerCase().includes(search.toLowerCase())):records
+  const visible=records
   const pager=n=>'?page='+n+(filter?'&'+filterKey+'='+encodeURIComponent(filter):'')
   return <>
     <div className="admin-topbar"><h1>{titles[section]}</h1>
@@ -184,7 +191,6 @@ export default function Management({section,site}){
     {counts&&<nav className="role-filter">
       {Object.entries({all:Object.values(counts).reduce((n,c)=>n+c,0),...(section==='users'?{buyer:0,seller:0}:{}),...counts}).map(([k,n])=><a key={k} href={'?'+filterKey+'='+encodeURIComponent(k)} className={'btn btn-sm '+(filter===k?'btn-primary':'btn-outline')}>{k==='buyer'?'Buyers':k==='seller'?'Sellers':label(k)} ({n})</a>)}
     </nav>}
-    {section==='orders'&&<div className="order-search"><input className="form-control" type="search" placeholder="Search orders on this page" aria-label="Search orders" value={search} onChange={e=>find(e.target.value)}/></div>}
     <Table section={section} rows={visible} token={token} edit={item=>{edit(item);window.scrollTo(0,0)}}/>
     <div className="manage-between">{page>0&&<a href={pager(page-1)}>← Previous</a>} {records.length===50&&<a href={pager(page+1)}>Next →</a>}</div>
   </>
