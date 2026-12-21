@@ -1,0 +1,46 @@
+import {createHash,randomBytes} from 'node:crypto'
+import {rows} from './db.mjs'
+export const random=()=>randomBytes(32).toString('hex')
+export const digest=value=>createHash('sha256').update(value).digest('hex')
+export const origin=()=>new URL(process.env.STORE_URL||(process.env.VERCEL_URL?'https://'+process.env.VERCEL_URL:'http://localhost:3000')).origin
+export function cookie(res,key,value,ttl=28800){
+  const old=res.getHeader('Set-Cookie')||[]
+  res.setHeader('Set-Cookie',[...old,key+'='+encodeURIComponent(value)+'; Path=/; Max-Age='+ttl+'; HttpOnly; SameSite=Lax'+(process.env.NODE_ENV==='production'?'; Secure':'')])
+}
+export function csrf(req,res){
+  if(/^[a-f0-9]{64}$/.test(req.cookies.store_csrf||''))return req.cookies.store_csrf
+  const value=random()
+  cookie(res,'store_csrf',value)
+  return value
+}
+export function validPost(req,body){
+  return req.method==='POST'&&!!req.cookies.store_csrf&&body.csrf_token===req.cookies.store_csrf&&req.headers.origin===origin()
+}
+export async function identity(req,admin=false){
+  const token=req.cookies[admin?'staff_session':'store_session']
+  if(!token)return null
+  const query=admin?'SELECT a.id,a.username FROM admins a JOIN store_sessions s ON s.admin_id=a.id':'SELECT u.id,u.name,u.role FROM users u JOIN store_sessions s ON s.user_id=u.id'
+  return (await rows(query+' WHERE s.token=? AND s.expires>UTC_TIMESTAMP()',[digest(token)]))[0]||null
+}
+export async function session(req,res,id,admin=false){
+  const key=admin?'staff_session':'store_session'
+  if(req.cookies[key])await rows('DELETE FROM store_sessions WHERE token=?',[digest(req.cookies[key])])
+  if(!id)return cookie(res,key,'',0)
+  const token=random()
+  await rows('DELETE FROM store_sessions WHERE expires<=UTC_TIMESTAMP() LIMIT 100')
+  await rows('INSERT INTO store_sessions(token,user_id,admin_id,expires) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 8 HOUR))',[digest(token),admin?null:id,admin?id:null])
+  cookie(res,key,token)
+  cookie(res,'store_csrf',random())
+}
+export async function limited(req,scope,max=8){
+  const ip=process.env.VERCEL?req.headers['x-real-ip']:req.socket.remoteAddress
+  const key=digest(scope+'|'+ip)
+  await rows('DELETE FROM rate_limit_attempts WHERE attempted_at<NOW()-INTERVAL 2 DAY LIMIT 50')
+  await rows('INSERT INTO rate_limit_attempts(identifier,attempted_at) VALUES(?,NOW())',[key])
+  const [r]=await rows('SELECT COUNT(*) n FROM rate_limit_attempts WHERE identifier=? AND attempted_at>NOW()-INTERVAL 15 MINUTE',[key])
+  return r.n>max
+}
+export function redirect(res,path,message){
+  if(message)cookie(res,'notice',message,60)
+  res.redirect(303,path)
+}

@@ -1,15 +1,22 @@
+import {records,sections} from '../../server/management.mjs'
+import dynamic from 'next/dynamic'
 import Editors from '../../components/Editors'
 import Head from 'next/head'
 import {Fragment,useState} from 'react'
 import {context} from '../../server/context.mjs'
 import {icons} from '../../components/Icons'
 import Overview from '../../components/Overview'
+const Management=dynamic(()=>import('../../components/Management'))
 export async function getServerSideProps({req,res,query,params}){
   const section=params.section.replace(/\.php$/,'')
-  if(!['login','dashboard','categories','products','demos'].includes(section))return {notFound:true}
+  if(!['login','dashboard','categories','products','demos',...sections].includes(section))return {notFound:true}
   const site=await context(req,res,{staff:section,id:Number(query.id)||-1,edit:Number(query.edit)||0,mode:['year','alltime'].includes(query.mode)?query.mode:'month',
     fm:+query.fm>=1&&+query.fm<=12?Math.trunc(query.fm):null,fy:+query.fy>=2000&&+query.fy<=2100?Math.trunc(query.fy):null})
   if(site.admin===(section==='login'))return {redirect:{destination:site.admin?'/admin/dashboard.php':'/admin/login.php',permanent:false}}
+  if(site.admin&&sections.includes(section)){
+    site.page=Math.min(100000,Math.max(0,parseInt(query.page,10)||0))
+    site.records=await records(section,Number(query.id)||0,site.page)
+  }
   return {props:{site,section}}
 }
 function Token({site,action,id}){
@@ -45,5 +52,5 @@ export default function Admin({site,section}){
     <nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Analytics','Settings','View Site','Logout'].map((name,i)=><Fragment key={name}>
     {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={i===10?'/':'/admin/'+name.toLowerCase()+'.php'}>{icons[i]} {name}</a></Fragment>)}</nav>
     </aside><main className="admin-main">{alerts}
-    {section==='categories'?<Categories site={site}/>:section==='dashboard'?<Overview d={site.metrics}/>:<Editors site={site} section={section}/>}</main></div>
+    {site.records?<Management site={site} section={section}/>:section==='categories'?<Categories site={site}/>:section==='dashboard'?<Overview d={site.metrics}/>:<Editors site={site} section={section}/>}</main></div>
 }

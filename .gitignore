@@ -8,3 +8,4 @@ backend/secure_downloads/
 backend/uploads/
 backend/vendor/
 *.log
+.vercel/

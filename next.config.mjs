@@ -1,19 +1,15 @@
-import {routes} from './server/routes.mjs'
-const backend=process.env.BACKEND_URL || 'http://127.0.0.1:8787'
+const actions=['account-action','staff-login','staff-category','staff-demo','staff-product','logout','download','unsubscribe','sitemap','admin/dashboard_chart','admin/download_file','admin/logout','admin/manage','auth/google_callback','pay/watchpays_webhook']
 export default {
-  poweredByHeader:false,
-  devIndicators:false,
+  outputFileTracingExcludes:{'/*':['./backend/**']},
+  poweredByHeader:false,devIndicators:false,
+  serverExternalPackages:['@node-rs/argon2','formidable'],
   async rewrites(){
     return {beforeFiles:[
-      {source:'/account-action.php',destination:backend+'/dashboard.php'},
-      {source:'/staff-login.php',destination:backend+'/admin/login.php'},
-      {source:'/staff-category.php',destination:backend+'/admin/categories.php'},
-      {source:'/staff-demo.php',destination:backend+'/admin/demos.php'},
-      {source:'/staff-product.php',destination:backend+'/admin/products.php'},
-      ...routes.filter(p=>!['success.php','reset_password.php','dashboard.php','wishlist.php','admin/dashboard.php','admin/login.php','admin/categories.php','admin/demos.php','admin/products.php'].includes(p)).map(path=>({source:'/'+path,destination:backend+'/'+path})),
-      {source:'/admin',destination:backend+'/admin/index.php'},
-      {source:'/uploads/:asset*',destination:backend+'/uploads/:asset*'},
+      ...['wishlist','submit_review','get_usdt_rate','newsletter_subscribe','validate_coupon','create_razorpay_order','create_watchpays_order','create_usdt_order','submit_usdt','submit_manual','verify_payment'].map(name=>({source:'/api/'+name+'.php',destination:'/api/store/'+name})),
+      ...actions.map(name=>({source:'/'+name+'.php',destination:'/api/store/'+name.replace('/','-')})),
+      {source:'/uploads/:folder/:image',destination:'/api/store/media/:folder/:image'},
       {source:'/index.php',destination:'/'},
+      ...['/admin','/admin/index.php'].map(source=>({source,destination:'/admin/dashboard.php'}))
     ],afterFiles:[],fallback:[]}
   }
 }

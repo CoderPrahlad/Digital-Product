@@ -1,3 +1,4 @@
+import {checkout} from '../server/commerce.mjs'
 import dynamic from 'next/dynamic'
 import {rows} from '../server/db.mjs'
 import {createHash} from 'node:crypto'
@@ -6,12 +7,13 @@ import {Home,Demos,Search} from '../components/Catalog'
 import {context} from '../server/context.mjs'
 import {catalog,demos,detail,text} from '../server/catalog.mjs'
 
+const Checkout=dynamic(()=>import('../components/Checkout'))
 const Receipt=dynamic(()=>import('../components/Receipt'))
 const Account=dynamic(()=>import('../components/Account'))
 const Product=dynamic(()=>import('../components/Product'))
 const Forms=dynamic(()=>import('../components/Forms'))
 
-const titles={reset_password:'Reset Password',success:'Order details',dashboard:'Dashboard',wishlist:'My Wishlist',home:'Premium Store',demo:'Live Demos',search:'Browse Products',product:'Product',login:'Login',register:'Register',contact:'Contact',forgot_password:'Forgot Password'}
+const titles={checkout:'Checkout',usdt_checkout:'Checkout',reset_password:'Reset Password',success:'Order details',dashboard:'Dashboard',wishlist:'My Wishlist',home:'Premium Store',demo:'Live Demos',search:'Browse Products',product:'Product',login:'Login',register:'Register',contact:'Contact',forgot_password:'Forgot Password'}
 export async function getServerSideProps({req,res,params,query}){
   const view=(params?.path||[]).join('/').replace(/\.php$/,'')||'home'
   if(!Object.hasOwn(titles,view))return {notFound:true}
@@ -26,7 +28,18 @@ export async function getServerSideProps({req,res,params,query}){
   const uid=site.uid
   delete site.uid
   let data
-  if(view==='reset_password'){
+  if(view==='usdt_checkout'&&query.ref){
+    if(!uid)return {redirect:{destination:'/login.php',permanent:false}}
+    const [pending]=await rows("SELECT o.order_ref,o.crypto_amount,o.crypto_address,o.crypto_network,p.title FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? AND o.order_ref=? AND o.payment_method='usdt' AND o.status='pending'",[uid,text(query.ref)])
+    if(!pending)return {notFound:true}
+    data={pending}
+  }else if(['checkout','usdt_checkout'].includes(view)){
+    const id=Number(query.product_id)
+    if(!Number.isSafeInteger(id))return {notFound:true}
+    if(!uid)return {redirect:{destination:'/login.php?next='+encodeURIComponent('checkout.php?product_id='+id),permanent:false}}
+    data=await checkout(id)
+    if(!data)return {notFound:true}
+  }else if(view==='reset_password'){
     const email=text(query.email),token=text(query.token)
     res.setHeader('Referrer-Policy','no-referrer')
     const now=new Date(Date.now()+19800000).toISOString().slice(0,19).replace('T',' ')
@@ -55,7 +68,7 @@ export async function getServerSideProps({req,res,params,query}){
   return {props:{site,view,data,title:data.product?.title||titles[view]}}
 }
 export default function Store(props){
-  const Page=({success:Receipt,dashboard:Account,wishlist:Account,home:Home,search:Search,demo:Demos,product:Product})[props.view]||Forms
+  const Page=({checkout:Checkout,usdt_checkout:Checkout,success:Receipt,dashboard:Account,wishlist:Account,home:Home,search:Search,demo:Demos,product:Product})[props.view]||Forms
   if(props.view==="dashboard" && props.site.role==="seller" && props.data)return <Account {...props}/>
   return <Shell {...props} q={props.data?.f?.q||''}><Page {...props}/></Shell>
 }

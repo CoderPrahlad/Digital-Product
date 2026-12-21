@@ -1,6 +1,6 @@
 import {useContext,useEffect,useState} from 'react'
 import {Rate,safeURL} from './Shell'
-export const imageURL=file=>'/uploads/products/'+encodeURIComponent(file)
+export const imageURL=file=>/^https:\/\//i.test(file)?file:'/uploads/products/'+encodeURIComponent(file)
 export const productURL=p=>'/product.php?slug='+encodeURIComponent(p.slug)
 const clocks=new Set()
 let timer

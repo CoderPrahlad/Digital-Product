@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import {useState} from 'react'
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})
+const fileURL=f=>/^https:\/\//i.test(f)?f:'/uploads/products/'+encodeURIComponent(f)
 const product=p=>'/product.php?slug='+encodeURIComponent(p.slug)
 function Stats({values}){
   return <div className="ac-grid">{Object.entries(values).map(([label,value])=><div className="ac-card" key={label}>{label}<strong>{value}</strong></div>)}</div>
@@ -30,31 +31,32 @@ function Listing({d,csrf}){
     {!p.id&&<><Field name="product_file" type="file" accept=".zip,.rar,.7z,.pdf" label="Product file" required/><Field name="gallery_images[]" type="file" accept="image/*" multiple label="Gallery screenshots"/></>}
   </Form>
 }
-function Wishlist({items}){
+function Wishlist({items,csrf}){
   const [list,set]=useState(items)
   const [error,show]=useState('')
   async function remove(id,e){
     e.currentTarget.disabled=true
     try{
-      const r=await fetch('/api/wishlist.php',{method:'POST',body:new URLSearchParams({action:'toggle',product_id:id})})
+      const r=await fetch('/api/wishlist.php',{method:'POST',body:new URLSearchParams({action:'toggle',product_id:id,csrf_token:csrf})})
       const data=await r.json()
       if(data.ok&&!data.in_wishlist)return set(list=>list.filter(p=>p.id!==id))
       throw Error()
     }catch{show('Could not remove this item. Refresh and try again.')}
   }
   return <>{error&&<p role="alert">{error}</p>}{!list.length&&<p>Your wishlist is empty. <a href="/#products">Browse Products</a></p>}
-    {list.map(p=><div className="ac-line" key={p.id}><a href={product(p)}>{p.image&&<img loading="lazy" decoding="async" alt="" src={'/uploads/products/'+encodeURIComponent(p.image)}/>}{p.title}</a>{money(+p.discount_price||p.price)}<a className="btn btn-primary" href={product(p)}>View Product</a><button className="btn btn-outline" onClick={e=>remove(p.id,e)}>Remove</button></div>)}</>
+    {list.map(p=><div className="ac-line" key={p.id}><a href={product(p)}>{p.image&&<img loading="lazy" decoding="async" alt="" src={fileURL(p.image)}/>}{p.title}</a>{money(+p.discount_price||p.price)}<a className="btn btn-primary" href={product(p)}>View Product</a><button className="btn btn-outline" onClick={e=>remove(p.id,e)}>Remove</button></div>)}</>
 }
 function Content({d,site,tab}){
   const {me,es}=d,{csrf}=site
   const [copied,copy]=useState(false)
-  if(tab==='wishlist')return <Wishlist items={d.wishlist}/>
+  if(tab==='wishlist')return <Wishlist csrf={csrf} items={d.wishlist}/>
   if(tab==='account')return <div className="ac-grid">
     <Form csrf={csrf} action="update_account" title="Account details" button="Update details">
       <Field name="email" type="email" required label="Email address" defaultValue={me.email}/><Field name="phone" label="Phone / WhatsApp" defaultValue={me.phone}/>
       <Field name="current_password" type="password" label="Current password" required/>
     </Form>
     <Form csrf={csrf} action="update_password" title="Change password" button="Change password">
+      <Field name="current_password" type="password" label="Current password" required/>
       <Field name="new_password" type="password" label="New password" required minLength={6}/><Field name="confirm_password" type="password" label="Confirm new password" required minLength={6}/>
     </Form></div>
   if(tab==='referral')return <><Stats values={{Referrals:d.refStats.total,Earned:money(d.refStats.earned),Wallet:money(me.wallet_balance)}}/>
@@ -62,7 +64,7 @@ function Content({d,site,tab}){
     <h2>Referrals</h2>{d.refUsers.map((u,i)=><div className="ac-line" key={i}><b>{u.name}</b>{u.created_at} · {money(u.earned)}</div>)}
     <h2>Wallet history</h2>{d.wallet.map((w,i)=><div className="ac-line" key={i}><b>{w.description||w.type}</b>{w.created_at} · {money(w.amount)}</div>)}</>
   if(tab==='orders')return <>{!d.orders.length&&<div className="ac-line"><b>No orders yet.</b><a href="/#products">Browse Products</a></div>}
-    {d.orders.map(o=><div key={o.order_ref} className="ac-line"><a href={product(o)}>{o.image&&<img loading="lazy" decoding="async" alt="" src={'/uploads/products/'+encodeURIComponent(o.image)}/>}{o.title}<br/><small>{o.order_ref} · {o.created_at}</small></a>
+    {d.orders.map(o=><div key={o.order_ref} className="ac-line"><a href={product(o)}>{o.image&&<img loading="lazy" decoding="async" alt="" src={fileURL(o.image)}/>}{o.title}<br/><small>{o.order_ref} · {o.created_at}</small></a>
     <b>{money(o.amount)}</b>{o.status}
     {o.download_token&&<a className="btn btn-primary" href={'/download.php?'+new URLSearchParams({token:o.download_token,ref:o.order_ref})}>Download</a>}
     {o.status==='rejected'&&<a href={'https://wa.me/'+site.wa+'?text='+encodeURIComponent('Order '+o.order_ref+' rejected')}>Support</a>}</div>)}</>
@@ -76,7 +78,7 @@ function Content({d,site,tab}){
   return <>{tab==='overview'&&summary}<div className="ac-line"><h2>My Products ({d.products.length})</h2><a className="btn btn-primary" href="?tab=sell">+ Add Product</a></div>
     {d.products.map(p=><div className="ac-line" key={p.id}><b>{p.title}</b>{money(+p.seller_base_price||p.price)} · {p.approval_status} {p.reject_reason}
     {p.status==='active'&&<a href={product(p)}>View</a>}<a className="btn btn-outline" href={'?tab=edit&pid='+p.id}>Edit</a>
-    <button className="btn btn-danger" onClick={()=>{if(confirm('Delete this product?'))location.href='/account-action.php?'+new URLSearchParams({delete_product:p.id,t:csrf})}}>Delete</button></div>)}</>
+    <form method="post" action="/account-action.php" onSubmit={e=>{if(!confirm('Delete this product?'))e.preventDefault()}}><input type="hidden" name="csrf_token" value={csrf}/><button className="btn btn-danger" name="delete_product" value={p.id}>Delete</button></form></div>)}</>
 }
 export default function Account({site,data:d,view}){
   const seller=site.role==='seller'&&view==='dashboard'

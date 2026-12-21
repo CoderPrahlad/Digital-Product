@@ -65,7 +65,7 @@ function DemoEditor({site}){
     </form>}
   </section>
 }
-const image=name=>'/uploads/products/'+encodeURIComponent(name)
+const image=name=>/^https:\/\//i.test(name)?name:'/uploads/products/'+encodeURIComponent(name)
 function Products({site}){
   const {items,csrf,categories,gallery=[]}=site,p=site.edit||{}
   const [query,set]=useState('')
@@ -80,7 +80,15 @@ function Products({site}){
   const [preview,show]=useState(p.image?image(p.image):'')
   const action='/staff-product.php'
   const token=<input type="hidden" name="csrf_token" value={csrf}/>
-  const command=(key,id,label,extra={})=><button className="btn btn-outline btn-sm" type="button" onClick={()=>{if(confirm(label+'?'))window.location.href=action+'?'+new URLSearchParams({[key]:id,t:csrf,...extra})}}>{key==='delete'?'Del':label}</button>
+  const command=(key,id,label,extra={})=><button className="btn btn-outline btn-sm" type="button" onClick={()=>{if(!confirm(label+'?'))return
+    const form=document.createElement('form')
+    form.method='post';form.action=action
+    for(const [name,value] of Object.entries({[key]:id,csrf_token:csrf,...extra})){
+      const input=document.createElement('input')
+      input.type='hidden';input.name=name;input.value=value;form.append(input)
+    }
+    document.body.append(form);form.submit()
+  }}>{key==='delete'?'Del':label}</button>
   function field(name,label,type='text',props={}){
     const options={className:'form-control',name,defaultValue:p[name]??'',...props}
     return <label className="form-group">{label}{type==='textarea'?<textarea {...options} rows={4}/>:<input {...options} type={type}/>}</label>

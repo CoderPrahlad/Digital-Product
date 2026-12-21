@@ -1,0 +1,31 @@
+﻿import test from 'node:test'
+import assert from 'node:assert/strict'
+import {price} from '../server/commerce.mjs'
+import {validPost} from '../server/session.mjs'
+import {matches} from '../server/auth.mjs'
+import {hash} from '@node-rs/argon2'
+import bcrypt from 'bcryptjs'
+
+test('checkout enforces coupon eligibility and minimum price',()=>{
+  const c={value:20,active:1,type:'percent',min_order:100,max_uses:1,used_count:0}
+  assert.equal(price(150,c),120)
+  assert.equal(price(150,{...c,type:'fixed',value:200}),1)
+  for(const patch of [{expired:true},{active:0},{used_count:1},{min_order:151}])assert.throws(()=>price(150,{...c,...patch}))
+})
+test('form actions require a matching origin and CSRF token',()=>{
+  const req={method:'POST',cookies:{store_csrf:'ok'},headers:{origin:'http://localhost:3000'}}
+  const old=process.env.STORE_URL
+  process.env.STORE_URL=req.headers.origin
+  try{
+    assert.ok(validPost(req,{csrf_token:'ok'}))
+    assert.ok(!validPost(req,{csrf_token:'wrong'}))
+    req.headers.origin='https://example.invalid'
+    assert.ok(!validPost(req,{csrf_token:'ok'}))
+  }finally{if(old===undefined)delete process.env.STORE_URL;else process.env.STORE_URL=old}
+})
+test('supports existing Argon2id and PHP bcrypt accounts',async()=>{
+  for(const encoded of [await hash('sample password'),(await bcrypt.hash('sample password',5)).replace('$2b$','$2y$')]){
+    assert.ok(await matches('sample password',encoded))
+    assert.ok(!await matches('different',encoded))
+  }
+})
