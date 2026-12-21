@@ -16,7 +16,7 @@
 :root[data-theme="light"] .video-overlay {display:none}
 :root[data-theme="light"] .site-header {background:#ffffffed;box-shadow:0 3px 18px #5f40dc20}
 :root[data-theme="light"] .site-header .logo {
-  background:linear-gradient(105deg,#3914ff 12%,#090921 15% 51%,#8800ef 55%);
+  background-image:linear-gradient(105deg,#090921 12%,#3914ff 36%,#8800ef 50%,#3914ff 64%,#090921 88%);
   background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent
 }
 :root[data-theme="light"] .theme-toggle {background:#fff8f3;border-color:#ffe9da;box-shadow:var(--paper-shadow)}
