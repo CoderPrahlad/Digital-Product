@@ -21,7 +21,7 @@ export async function mail(to,subject,text){
 }
 export function afterLogin(role,next){
   if(typeof next==='string'&&/^(?:product|checkout|usdt_checkout|wishlist|dashboard|search|demo|success)\.php(?:\?[^#\r\n]*)?$/.test(next))return '/'+next
-  return role==='seller'?'/dashboard.php':'/#products'
+  return role==='seller'?'/dashboard.php':'/'
 }
 export async function auth(req,res,action,b){
   const admin=action==='staff-login',back=admin?'/admin/login.php':'/'+action+'.php'

@@ -16,7 +16,7 @@ async function visit(path,body,status){
     const [k,v]=line.split(';')[0].split('=')
     cookies.set(k,v)
   }
-  if(path==='/api/forms/login'||path==='/api/forms/register')assert.equal(r.headers.get('location'),body.next?'/'+body.next:body.role==='seller'?'/dashboard.php':'/#products')
+  if(path==='/api/forms/login'||path==='/api/forms/register')assert.equal(r.headers.get('location'),body.next?'/'+body.next:body.role==='seller'?'/dashboard.php':'/')
   const text=await r.text()
   assert.equal(r.status,status??(body?303:200),path+' '+r.status)
   return text
