@@ -9,3 +9,8 @@ CREATE TABLE IF NOT EXISTS store_checkouts (order_ref VARCHAR(60) PRIMARY KEY, g
 
 -- Older installations have non-auto-increment IDs for messages and reviews.
 CREATE TABLE IF NOT EXISTS store_sequences (entity VARCHAR(32) PRIMARY KEY, last_id BIGINT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS store_archived_products (
+  product_id INT NOT NULL PRIMARY KEY,
+  archived_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

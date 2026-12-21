@@ -34,13 +34,13 @@ async function account({id,name},p,s){
     query('SELECT email,phone,payout_upi,payout_note,wallet_balance,referral_code FROM users WHERE id=?'),
     query("SELECT p.title,p.image,p.slug,o.order_ref,o.amount,o.status,o.created_at,IF(o.status IN ('paid','delivered'),o.download_token,NULL) download_token FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.created_at DESC"),
     query("SELECT p.id,p.title,p.slug,p.price,p.discount_price,p.image FROM wishlist w JOIN products p ON p.id=w.product_id WHERE w.user_id=? AND p.status='active' ORDER BY w.created_at DESC"),
-    query('SELECT id,title,image,price,seller_base_price,approval_status,reject_reason,status,slug FROM products WHERE seller_id=? ORDER BY created_at DESC'),
+    query('SELECT id,title,image,price,seller_base_price,approval_status,reject_reason,status,slug FROM products WHERE id NOT IN (SELECT product_id FROM store_archived_products) AND seller_id=? ORDER BY created_at DESC'),
     rows('SELECT id,name FROM categories ORDER BY name'),
     query('SELECT amount,status,note,created_at FROM withdraw_requests WHERE user_id=? ORDER BY created_at DESC LIMIT 10'),
     query('SELECT amount,type,description,created_at FROM wallet_transactions WHERE user_id=? ORDER BY created_at DESC LIMIT 20'),
     rows('SELECT u.name,u.created_at,COALESCE((SELECT SUM(commission_amount) FROM referral_commissions WHERE buyer_id=u.id AND referrer_id=?),0) earned FROM users u WHERE referred_by=?',[id,id]),
     query("SELECT COUNT(*) total_sales,SUM(seller_amount) total_earned,SUM(IF(payout_status='unpaid',seller_amount,0)) unpaid_balance,SUM(IF(payout_status='paid',seller_amount,0)) paid_out FROM seller_earnings WHERE seller_id=?"),
-    p.pid?rows('SELECT id,title,short_desc,description,demo_url,features,image FROM products WHERE seller_id=? AND id=?',[id,p.pid]):[],
+    p.pid?rows('SELECT id,title,short_desc,description,demo_url,features,image FROM products WHERE id NOT IN (SELECT product_id FROM store_archived_products) AND seller_id=? AND id=?',[id,p.pid]):[],
     query("SELECT amount FROM withdraw_requests WHERE user_id=? AND status='pending' LIMIT 1")
   ])
   if(!me.referral_code){

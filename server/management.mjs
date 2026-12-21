@@ -10,7 +10,7 @@ const queries={
   user_view:'SELECT id,name,email,phone,role,wallet_balance,created_at FROM users WHERE id=?',
   coupons:'SELECT id,code,type,value,min_order,max_uses,used_count,expires_at,active FROM coupons ORDER BY id DESC',
   gateways:'SELECT id,name,type,key_id,upi_name,upi_id,sort_order,enabled FROM payment_gateways ORDER BY sort_order,id',
-  marketplace:"SELECT p.id,p.title,u.email,p.price,p.approval_status,p.status FROM products p JOIN users u ON u.id=p.seller_id ORDER BY p.id DESC",
+  marketplace:"SELECT p.id,p.title,u.email,p.price,p.approval_status,p.status FROM products p JOIN users u ON u.id=p.seller_id WHERE p.id NOT IN (SELECT product_id FROM store_archived_products) ORDER BY p.id DESC",
   messages:'SELECT id,name,email,subject,message,phone,is_read,created_at FROM messages ORDER BY id DESC',
   reviews:'SELECT r.id,p.title product,u.name,r.rating,r.title,r.body,r.status FROM reviews r JOIN users u ON u.id=r.user_id JOIN products p ON p.id=r.product_id ORDER BY r.id DESC',
   newsletter:'SELECT id,name,email,status,subscribed_at FROM newsletter_subscribers ORDER BY id DESC',

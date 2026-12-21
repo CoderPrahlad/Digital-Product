@@ -3,6 +3,21 @@ import {upload} from './storage.mjs'
 import {random,redirect} from './session.mjs'
 import {settings} from './context.mjs'
 export const link=v=>/^https:\/\/[^\s]+$/i.test(v||'')?v:''
+export async function removeListing(id,seller=null){
+  if(!Number.isSafeInteger(Number(id))||Number(id)<1)return 'Invalid product.'
+  return transaction(async q=>{
+    const [product]=await q('SELECT id FROM products WHERE id=? AND id NOT IN (SELECT product_id FROM store_archived_products)'+(seller===null?'':' AND seller_id=?')+' FOR UPDATE',seller===null?[id]:[id,seller])
+    if(!product)return 'Product not found.'
+    const [order]=await q('SELECT id FROM orders WHERE product_id=? LIMIT 1 FOR UPDATE',[id])
+    if(order){
+      await q("UPDATE products SET status='inactive' WHERE id=?",[id])
+      await q('INSERT INTO store_archived_products(product_id) VALUES(?)',[id])
+      return 'Listing removed. Existing orders and downloads are preserved.'
+    }
+    await q('DELETE FROM products WHERE id=?',[id])
+    return 'Product deleted.'
+  })
+}
 export async function listing(res,b,files,seller=null){
   const back=seller?'/dashboard.php?tab=listings':'/admin/products.php'
   const id=Number(seller?b.edit_product:b.edit_id)||0
@@ -33,7 +48,7 @@ export async function listing(res,b,files,seller=null){
   }else Object.assign(data,{discount_price:discount,sort_order:+b.sort_order||0,status:b.status==='active'?'active':'inactive',offer_ends_at:b.offer_ends_at||null})
   await transaction(async q=>{
     const fields=Object.keys(data).map(k=>k+'=?').join(',')
-    const result=id?await q('UPDATE products SET '+fields+' WHERE id=?'+(seller?' AND seller_id=?':''),[...Object.values(data),id,...(seller?[seller]:[])]):await q('INSERT INTO products SET '+fields,Object.values(data))
+    const result=id?await q('UPDATE products SET '+fields+' WHERE id=? AND id NOT IN (SELECT product_id FROM store_archived_products)'+(seller?' AND seller_id=?':''),[...Object.values(data),id,...(seller?[seller]:[])]):await q('INSERT INTO products SET '+fields,Object.values(data))
     if(id&&seller&&!result.affectedRows)throw Error('Unavailable listing')
     if(!seller||!id)for(const [index,img] of gallery.entries())await q('INSERT INTO product_images(product_id,image,sort_order) VALUES(?,?,?)',[id||result.insertId,img,index])
   })

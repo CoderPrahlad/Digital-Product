@@ -2,7 +2,7 @@ import {hash} from '@node-rs/argon2'
 import {matches,emailOK,passwordOK} from './auth.mjs'
 import {transaction,rows,nextId} from './db.mjs'
 import {redirect,limited,session} from './session.mjs'
-import {listing} from './listings.mjs'
+import {listing,removeListing} from './listings.mjs'
 
 export async function customer(req,res,u,action,b,files){
   const id=u.id,pid=Number(b.product_id)
@@ -49,8 +49,7 @@ export async function customer(req,res,u,action,b,files){
   if(u.role!=='seller')return res.status(403).end()
   if(b.submit_product||b.edit_product)return listing(res,b,files,id)
   if(b.delete_product){
-    await rows('DELETE FROM products WHERE id=? AND seller_id=? AND NOT EXISTS(SELECT 1 FROM orders WHERE product_id=?)',[b.delete_product,id,b.delete_product])
-    return redirect(res,'/dashboard.php?tab=listings')
+    return redirect(res,'/dashboard.php?tab=listings',await removeListing(b.delete_product,id))
   }
   if(b.save_payout)await rows('UPDATE users SET payout_upi=?,payout_note=? WHERE id=?',[b.payout_upi||'',b.payout_note||'',id])
   if(b.request_withdraw){
