@@ -1,0 +1,54 @@
+.demo-editor {max-width:1160px;margin:0 auto;padding-bottom:36px;--de-edge:var(--panel-line);--de-note:#a9b1c9}
+.demo-editor [hidden]{display:none}
+.de-heading,.de-select,.de-row,.de-buttons,.demo-editor h2{display:flex;align-items:center;gap:12px}
+.de-heading,.de-row{justify-content:space-between;flex-wrap:wrap}
+.de-heading{margin:4px 0 24px}
+.de-kicker{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#b5a4ff;font-weight:700;margin-bottom:6px}
+.demo-editor h1,.demo-editor h2,.demo-editor h3{font-family:'Space Grotesk',sans-serif;line-height:1.2;letter-spacing:-.4px}
+.demo-editor h1{font-size:clamp(25px,3vw,34px)}
+.demo-editor h2,.demo-editor h3{font-size:18px}
+.demo-editor h3{margin:16px 0 20px;overflow-wrap:anywhere}
+.demo-editor .btn{border-radius:10px;min-height:42px;font-size:13px}
+.demo-editor .btn-outline{color:var(--text);background:var(--bg-card2);border:1px solid var(--border2)}
+.demo-editor .btn-outline:hover{border-color:#9681ff}
+.de-block,.de-select,.de-save{border:1px solid var(--de-edge);border-radius:18px;box-shadow:var(--panel-shadow);background:var(--bg-card);padding:clamp(16px,2vw,24px);min-width:0}
+.de-select,.de-save{background:var(--panel-wash),var(--bg-card)}
+.de-select{margin-bottom:20px;padding-block:16px;gap:16px}
+.de-select select{flex:1;min-width:0}
+.de-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:20px;align-items:start}
+.de-fields,.de-preview{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.de-row{margin-bottom:18px}
+.de-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;color:#c4b5fd;background:#7c3aed24;border:1px solid #8b5cf644}
+.de-fields section+section .de-icon{color:#93c5fd;background:#2563eb20;border-color:#3b82f646}
+.de-icon svg{width:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.de-test{font-size:12px;color:#b9adff;font-weight:600}
+.de-test:hover{text-decoration:underline}
+.de-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.de-wide{grid-column:1/-1}
+.demo-editor label{display:block;font-size:13px;font-weight:600;color:var(--text);min-width:0}
+.demo-editor label small{font-size:11px;font-weight:400;color:var(--de-note);margin-left:5px}
+.demo-editor .form-control{width:100%;height:44px;font:400 13px Inter,sans-serif;background:var(--bg2);color:var(--text);border:1px solid var(--border2)}
+.de-layout .form-control{margin-top:8px}
+.demo-editor .form-control:focus{border-color:#9a82ff;box-shadow:0 0 0 3px #8b5cf627;outline:none}
+.demo-editor p{color:var(--de-note);font-size:12px;line-height:1.55;margin:12px 0 0}
+.demo-editor .de-notice,.demo-editor .de-image-error{color:#fcd896;background:#e99c1110;border-left:2px solid #e7ad4f;padding:10px 12px;border-radius:4px 9px 9px 4px;margin-top:18px}
+.de-tag{border-radius:30px;background:#7c3aed24;color:#c4b5fd;font-size:11px;font-weight:600;padding:4px 10px}
+.de-cover{height:148px;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:12px;border:1px solid var(--de-edge);background:radial-gradient(ellipse at 50% 110%,#5632bb70,transparent 75%),repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 24px),repeating-linear-gradient(#ffffff06 0 1px,transparent 1px 24px),var(--bg2)}
+.de-cover span{font:bold 36px monospace;color:#bda7ff;letter-spacing:-4px}
+.de-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--bg2)}
+.de-buttons{gap:8px;margin-top:20px}
+.de-buttons span{font-size:12px;font-weight:700;text-align:center;flex:1;padding:10px 4px;border-radius:9px;background:linear-gradient(120deg,var(--primary),var(--accent));color:white;overflow-wrap:anywhere}
+.de-save .btn{width:100%;min-height:46px;font-size:14px}
+@media(max-width:1050px){
+ .de-layout{grid-template-columns:minmax(0,1fr)}
+ .de-preview{grid-template-columns:minmax(0,1fr) minmax(220px,.7fr);align-items:start}
+}
+@media(max-width:640px){
+ .de-select{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ .de-select label{grid-column:1/-1}
+ .de-preview,.de-inputs{grid-template-columns:minmax(0,1fr)}
+ .de-layout,.de-fields,.de-preview{gap:14px}
+ .demo-editor h2{font-size:16px}
+ .de-row{gap:8px}
+ .demo-editor .btn-outline{padding-inline:12px}
+}

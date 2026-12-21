@@ -1,0 +1,12 @@
+export const icons=[<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM10 8l6 4-6 4z"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l2-7h14l2 7q-3 4-6 0-3 4-6 0-3 4-6 0M5 12v9h14v-9M10 21v-6h4v6"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l10 10-9 9L3 12zM8 8h.1"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h5"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 10h20M6 15h4"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-2a6 6 0 00-12 0v2M9 3a4 4 0 100 8 4 4 0 100-8M16 4a4 4 0 010 7M17 14q5 1 5 7"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-5M13 16V5M18 16V8"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M9 5a2 2 0 100 4 2 2 0 100-4M15 15a2 2 0 100 4 2 2 0 100-4"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3 10 14M10 5H4v15h15v-6"/></svg>,
+<svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M10 12h12M17 7l5 5-5 5"/></svg>]

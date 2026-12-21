@@ -1,0 +1,1 @@
+{"name":"devstore-react","private":true,"scripts":{"dev":"node scripts/run.mjs dev","build":"next build --webpack","start":"node scripts/run.mjs start","test":"node --test"},"dependencies":{"mysql2":"3.26.1","next":"16.2.10","react":"19.2.8","react-dom":"19.2.8"}}

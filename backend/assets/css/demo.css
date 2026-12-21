@@ -1,0 +1,18 @@
+.demo-page { max-width:1056px; margin:auto; padding:0 16px 72px; color:var(--text); }
+.demo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.demo-grid .card-body { overflow-wrap:anywhere; }
+.demo-phone { height:100%; display:grid; place-content:center; text-align:center; gap:12px; font-size:13px; background:linear-gradient(135deg,var(--bg2),var(--bg-card2)); }
+.demo-phone b { color:var(--primary); font-size:38px; }
+.demo-title { display:flex; align-items:center; gap:12px; margin-bottom:4px; color:var(--muted2); font-size:12px; line-height:1.25; }
+.demo-grid .card-features { margin-bottom:10px; }
+.demo-grid .card-features li { line-height:16px; }
+.demo-title svg { width:40px; height:40px; padding:9px; background:linear-gradient(135deg,var(--primary),var(--accent)); border-radius:var(--radius-sm); flex:none; }
+.demo-title h2 { color:var(--text); font-size:17px; }
+.demo-login { background:var(--bg-card2); border:1px solid var(--border2); border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:12px; color:var(--muted2); font-size:12px; line-height:16px; }
+.demo-login strong { color:var(--text); display:block; margin-bottom:4px; }
+.demo-login a { display:block; color:var(--text); text-decoration:underline; margin:4px 0 0; }
+.demo-login a:hover { color:var(--primary); }
+.demo-actions { margin-top:auto; display:flex; gap:8px; }
+.demo-actions .btn { flex:1; padding:11px 4px; font-size:12px; text-transform:uppercase; }
+@media(max-width:900px){ .demo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:620px){ .demo-grid { grid-template-columns:100%; } }

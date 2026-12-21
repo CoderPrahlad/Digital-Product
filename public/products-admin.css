@@ -1,0 +1,42 @@
+
+.stabs-wrap{display:flex;gap:0;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:5px;margin-bottom:22px;overflow-x:auto;flex-wrap:nowrap}
+.stab-btn{padding:9px 18px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted2);white-space:nowrap;cursor:pointer;border:none;background:none;transition:all .18s;text-decoration:none}
+.stab-btn.active,.stab-btn:hover{background:var(--primary);color:#fff}
+.spanel{display:none}.spanel.active{display:block}
+
+
+  .pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+  .pf-grid .span2{grid-column:1/-1}
+  .pf-compact .form-group{margin-bottom:10px}
+  .pf-compact label{font-size:12px;font-weight:600;margin-bottom:3px;display:block;color:var(--muted2)}
+  .pf-compact .form-control{padding:6px 10px;font-size:13px}
+  .pf-compact textarea.form-control{resize:vertical}
+  .pf-section{border-top:1px solid var(--border);padding-top:12px;margin-top:4px;grid-column:1/-1}
+  .pf-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px}
+  
+#product-form label{display:block;margin:14px 0;min-width:0}
+#product-form .form-control{width:100%;margin-top:6px}
+#product-form .listing-group{min-width:0}
+.admin-table{width:100%;border-collapse:collapse;text-align:left}
+.admin-table :is(td,th){border-bottom:1px solid var(--border);padding:12px}
+.admin-table td:last-child{min-width:220px}
+
+@media(max-width:740px){#product-form .pf-grid{grid-template-columns:minmax(0,1fr)}}
+
+.catalog-heading {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:10px; padding-bottom:14px; margin-bottom:18px; border-bottom:1px solid #28283e;
+}
+.catalog-heading h2 {font:700 17px/1.35 'Space Grotesk',sans-serif}
+.catalog-heading .form-control {max-width:200px;padding:6px 10px;font-size:12px}
+.catalog-pill {
+  display:inline-block; padding:4px 10px; border-radius:20px; font-size:11px;
+  font-weight:700; text-transform:uppercase; background:#10b98125; color:#20e3ae;
+}
+.catalog-pill[data-status=inactive] {background:#fb71851a;color:#ff97a6}
+.catalog-pill[data-status=pending] {background:#fbbf2426;color:#fbbf24}
+.product-seller .catalog-pill {margin-top:4px}
+.product-slug {margin-top:4px}
+.store-admin .admin-main .product-thumbnail {width:50px;height:38px;object-fit:cover}
+.store-admin .admin-main .product-actions button.btn {background:#ef4444;color:white;border-color:transparent}
+.store-admin .admin-main .product-actions button.btn:hover {background:#dc2626}

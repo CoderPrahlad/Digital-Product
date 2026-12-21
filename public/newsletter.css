@@ -1,0 +1,8 @@
+
+.newsletter-section{padding:48px 16px 20px;text-align:center}
+.newsletter-box{background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(139,92,246,.06));border:1px solid rgba(124,58,237,.25);border-radius:18px;padding:36px 28px}
+.nl-form-wrap{display:flex;gap:8px;max-width:400px;margin:0 auto}
+.nl-input{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-size:14px;outline:none;transition:border .2s}
+.nl-input:focus{border-color:var(--primary)}
+.nl-btn{white-space:nowrap;padding:10px 20px}
+@media(max-width:480px){.nl-form-wrap{flex-direction:column}}

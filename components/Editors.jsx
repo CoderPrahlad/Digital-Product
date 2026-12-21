@@ -1,0 +1,146 @@
+import {useEffect,useState} from 'react'
+const valid=value=>/^https?:\/\//i.test(value||'')
+function DemoEditor({site}){
+  const {selected:p,demo={},items}=site
+  const cards=items.filter(item=>item.saved)
+  const [draft,set]=useState(demo)
+  const [bad,failed]=useState(false)
+  const [local,setLocal]=useState('')
+  const [remove,setRemove]=useState(false)
+  useEffect(()=>()=>{if(local)URL.revokeObjectURL(local)},[local])
+  const saved=(!remove&&demo.thumbnail)||p?.image
+  const cover=local||(valid(draft.preview)&&draft.preview)||(saved&&image(saved))
+  const roles={user:'User Demo',admin:'Admin Demo'}
+  const fields={user:{url:'Registration link'},admin:{url:'Admin login link',login:'Login ID',password:'Demo password',label:'Button text'}}
+  return <section className="demo-editor">
+    <div className="de-heading"><div><div className="de-kicker">Storefront / Demos</div><h1>Product demos</h1></div><a href="/demo.php" target="_blank" rel="noopener" className="btn btn-outline">View public demos ↗</a></div>
+    <section className="de-block de-cards">
+      <h2>Saved demo cards ({cards.length})</h2>
+      {!cards.length&&<p>No saved demos yet. Choose a listing below to add one.</p>}
+      {cards.map(item=>{
+        const file=item.thumbnail||item.image
+        const src=valid(item.preview)?item.preview:file?image(file):null
+        return <div className="de-card-row" key={item.id}>
+          {src&&<img src={src} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
+          <div className="de-card-name"><strong>{item.demo_name}</strong>
+            <small>{item.title} · {item.status}</small>
+          </div>
+          <div className="de-card-actions">
+            <a className="btn btn-primary btn-sm" href={'/admin/demos.php?id='+item.id+'#demo-editor'}>Edit</a>
+            <form method="post" action={'/staff-demo.php?id='+item.id} onSubmit={e=>{
+              if(!confirm('Delete the demo card for “'+item.demo_name+'” and its demo links? The product will stay unchanged.'))e.preventDefault()
+            }}>
+              <input type="hidden" name="csrf_token" value={site.csrf}/>
+              <input type="hidden" name="action" value="delete_demo"/>
+              <button type="submit" className="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </div>
+        </div>
+      })}
+    </section>
+    <form className="de-select" id="demo-editor"><label htmlFor="demo-product">Choose listing</label><select id="demo-product" className="form-control" name="id" defaultValue={p?.id} required>
+      {items.map(i=><option key={i.id} value={i.id}>{i.title} · {i.status}{i.saved?' · Demo saved':''}</option>)}</select><button className="btn btn-outline">Load</button></form>
+    {p&&<form className="de-layout" encType="multipart/form-data" method="post" autoComplete="off" action={'/staff-demo.php?id='+p.id}>
+      <input name="csrf_token" type="hidden" value={site.csrf}/>
+      <div className="de-fields"><section className="de-block"><label>Product name<input className="form-control" name="display_name" maxLength={120} placeholder={p.title} value={draft.display_name||''} onChange={e=>set({...draft,display_name:e.target.value})}/></label>
+        <p>Leave blank to use the original product name.</p></section>
+        {Object.keys(roles).map(role=><section key={role} className="de-block"><div className="de-row"><h2>{roles[role]}</h2>
+        {valid(demo[role]?.url)&&<a className="de-test" href={demo[role].url} target="_blank" rel="noopener noreferrer">Test saved link ↗</a>}</div>
+        <div className="de-inputs">{Object.entries(fields[role]).map(([key,label])=><label className={['url','label'].includes(key)?'de-wide':''} key={key}>{label}
+        <input className="form-control" name={role+'['+key+']'} type={key==='url'?'url':'text'} maxLength={key==='url'?2048:key==='label'?32:128}
+        placeholder={key==='label'?roles[role]:key==='url'?'https://example.com/':'Optional'} value={draft[role]?.[key]||''}
+        onChange={e=>set({...draft,[role]:{...draft[role],[key]:e.target.value}})}/></label>)}</div>
+        {role==='admin'&&<p className="de-notice">These details are public. Use a limited demo account and never enter your store password.</p>}</section>)}
+      </div>
+      <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Demo preview</h2><span className="de-tag">Draft</span></div>
+      <div className="de-cover"><span>&lt;/&gt;</span>{cover&&!bad&&<img loading="lazy" decoding="async" src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</div>
+      <h3>{draft.display_name||p.title}</h3>
+      <label>Thumbnail<input className="form-control" type="file" name="thumbnail" accept=".jpg,.jpeg,.png,.webp" onChange={e=>{failed(false);setLocal(e.target.files[0]?URL.createObjectURL(e.target.files[0]):'')}}/></label>
+      {demo.thumbnail&&<label><input type="checkbox" name="remove_thumbnail" checked={remove} onChange={e=>{failed(false);setRemove(e.target.checked)}}/> Remove saved thumbnail</label>}
+      <p>Uploaded files take priority over URLs. Without either, the product thumbnail is used.</p>
+      <label>Thumbnail URL<input className="form-control" type="url" disabled={!!local} name="preview" maxLength={2048} value={draft.preview||''} onChange={e=>{failed(false);set({...draft,preview:e.target.value})}}/></label>
+      {bad&&<p>Preview unavailable. Check the image URL.</p>}
+      <div className="de-buttons">{Object.keys(roles).map(role=>valid(draft[role]?.url)&&<span key={role}><a style={{color:'inherit'}} href={draft[role].url} target="_blank" rel="noopener noreferrer">{draft[role].label||roles[role]}</a></span>)}</div></div>
+      <div className="de-save"><button className="btn btn-primary btn-block">{demo.user||demo.admin?'Save changes':'Save demo'}</button></div></aside>
+    </form>}
+  </section>
+}
+const image=name=>'/uploads/products/'+encodeURIComponent(name)
+function Products({site}){
+  const {items,csrf,categories,gallery=[]}=site,p=site.edit||{}
+  const [query,set]=useState('')
+  const [tab,select]=useState(p.id?'product-form':'list')
+  useEffect(()=>{
+    const update=()=>select(location.hash==='#product-form'||p.id?'product-form':new URLSearchParams(location.search).get('vendor')==='pending'?'pending':'list')
+    update()
+    window.addEventListener('hashchange',update)
+    return ()=>window.removeEventListener('hashchange',update)
+  },[p.id])
+  const pending=tab==='pending'
+  const [preview,show]=useState(p.image?image(p.image):'')
+  const action='/staff-product.php'
+  const token=<input type="hidden" name="csrf_token" value={csrf}/>
+  const command=(key,id,label,extra={})=><button className="btn btn-outline btn-sm" type="button" onClick={()=>{if(confirm(label+'?'))window.location.href=action+'?'+new URLSearchParams({[key]:id,t:csrf,...extra})}}>{key==='delete'?'Del':label}</button>
+  function field(name,label,type='text',props={}){
+    const options={className:'form-control',name,defaultValue:p[name]??'',...props}
+    return <label className="form-group">{label}{type==='textarea'?<textarea {...options} rows={4}/>:<input {...options} type={type}/>}</label>
+  }
+  const waiting=i=>!!Number(i.seller_id)&&i.approval_status==='pending'
+  const queue=items.filter(waiting)
+  const visible=(pending?queue:items).filter(i=>[i.title,i.cname,i.sname,i.slug].join(' ').toLowerCase().includes(query.toLowerCase()))
+  const tabs={list:'All Products ('+items.length+')',...(queue.length||pending?{pending:'Pending Approval ('+queue.length+')'}:{}),'product-form':p.id?'Edit Product':'Add Product'}
+  return <><header className="admin-topbar"><h1>Products</h1><a className="btn btn-primary" href="/admin/products.php#product-form">+ Add Product</a></header>
+    <nav className="stabs-wrap">
+      {Object.entries(tabs).map(([key,name])=><button key={key} className={'stab-btn '+(tab===key?'active':'')} onClick={()=>{select(key);history.replaceState(null,'',location.pathname+location.search+(key==='product-form'?'#product-form':''))}}>{name}</button>)}
+    </nav>
+    <section className="section-card" style={{display:tab==='product-form'?'none':'block'}}>
+      <div className="catalog-heading"><h2>{tabs[tab]}</h2>
+        <input className="form-control" type="search" aria-label="Search products" placeholder="Search products..." value={query} onChange={e=>set(e.target.value)}/>
+      </div>
+      <div className="table-wrap"><table className="admin-table product-admin-table">
+        <thead><tr>{['#','Thumbnail','Title','Category','Seller','Price',...(pending?['Seller price','Seller earns']:['Views','File']),'Status','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{!visible.length&&<tr><td colSpan={10} className="product-empty">No products found</td></tr>}
+        {visible.map(i=><tr key={i.id}>
+          <td>{i.id}</td>
+          <td>{i.image?<img loading="lazy" decoding="async" className="product-thumbnail" src={image(i.image)} alt=""/>:'\u2014'}</td>
+          <td><a className="product-title" href={'/product.php?slug='+encodeURIComponent(i.slug)}><strong>{i.title}</strong></a>
+            <div className="product-slug">/product/{i.slug}</div></td>
+          <td>{i.cname||'\u2014'}</td>
+          <td className="product-seller">{Number(i.seller_id)?<><span title={i.semail}>{i.sname||i.semail}</span><br/><span className="catalog-pill product-vendor">Vendor</span></>:'Admin'}</td>
+          <td><strong>&#8377;{Number(+i.discount_price||i.price).toLocaleString('en-US')}</strong></td>
+          {pending?<><td>&#8377;{+i.seller_base_price||i.price}</td><td>&#8377;{i.earning}</td></>:<>
+            <td className="product-views"><svg width="13" height="10" viewBox="0 0 20 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 6Q10 -4 19 6Q10 16 1 6Z"/><circle cx="10" cy="6" r="3"/></svg> {i.view_count||0}</td>
+            <td>{+i.has_file?<span className="product-file-ready" title="Ready">&#10003;</span>:<span className="product-file-missing" title="Missing">&times;</span>}</td></>}
+          <td><span className="catalog-pill" data-status={waiting(i)?'pending':i.status}>{waiting(i)?'Pending':i.status}</span></td>
+          <td><div className="product-actions"><a className="btn btn-primary btn-sm" href={'?edit='+i.id+'#product-form'}>Edit</a>
+            <a className="btn btn-outline btn-sm" href={'/product.php?slug='+encodeURIComponent(i.slug)}>View</a>
+            {command('delete',i.id,'Delete product')}</div>
+          {waiting(i)&&<>{command('approve_vendor',i.id,'Approve listing')}<form action={action} method="post" onSubmit={e=>{const reason=prompt('Reason for rejection');if(reason===null)e.preventDefault();else e.currentTarget.elements.reject_reason.value=reason}}>
+        {token}<input type="hidden" name="reject_vendor" value={i.id}/><input type="hidden" name="reject_reason"/><button className="btn btn-danger btn-sm">Reject</button></form></>}</td>
+    </tr>)}</tbody></table></div></section>
+    <section className="section-card" id="product-form" style={{display:tab==='product-form'?'block':'none'}}><h2>{p.id?'Edit product':'Add product'}</h2>
+    <form method="post" action={action} encType="multipart/form-data" className="pf-compact">
+      {token}<input type="hidden" name="edit_id" value={p.id||0}/><input type="hidden" name="existing_image" value={p.image||''}/><input type="hidden" name="existing_file" value={p.file_path||''}/>
+      <div className="pf-grid"><section className="listing-group"><h4>Product details</h4>
+      {field('title','Product name','text',{required:true})}
+      <label>Category<select className="form-control" name="category_id" defaultValue={p.category_id||''}><option value="">Uncategorized</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label>Status<select name="status" className="form-control" defaultValue={p.status||'active'}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+      {field('demo_url','Demo URL','url')}{field('slug','Slug')}{field('sort_order','Sort order','number')}</section>
+      <section className="listing-group"><h4>Pricing and offer</h4>{field('price','Price (₹)','number',{required:true,step:1})}{field('discount_price','Discount price (₹)','number')}{field('offer_ends_at','Offer ends','datetime-local',{defaultValue:p.offer_ends_at?.replace(' ','T').slice(0,16)||''})}</section>
+      <section className="listing-group"><h4>Description and features</h4>{field('short_desc','Short description')}{field('description','Description','textarea')}{field('features','Features (one per line)','textarea')}</section>
+      <section className="listing-group"><h4>Images and delivery</h4>
+      {preview&&<img alt="Thumbnail" src={preview} style={{maxWidth:'100%',height:110,objectFit:'contain'}}/>}
+      {field('image','Thumbnail','file',{accept:'.jpg,.jpeg,.png,.webp',onChange:e=>{if(preview.startsWith('blob:'))URL.revokeObjectURL(preview);if(e.target.files[0])show(URL.createObjectURL(e.target.files[0]))}})}
+      {field('image_url','Thumbnail URL','url')}
+      {valid(p.file_path)?<a href={p.file_path} rel="noreferrer" target="_blank">Open existing file</a>:p.file_path&&<a href={'/admin/download_file.php?id='+p.id}>Download existing file</a>}
+      {field('product_file','Product file','file',{accept:'.zip,.rar,.7z,.pdf'})}
+      {field('product_file_url','Download URL','url',{defaultValue:valid(p.file_path)?p.file_path:''})}
+      {gallery.map(g=><div key={g.id}><img loading="lazy" decoding="async" alt="" src={image(g.image)} width="80"/>{command('delete_image',g.id,'Remove image',{pid:p.id})}</div>)}
+      {field('gallery_images[]','Gallery images','file',{multiple:true,accept:'.jpg,.jpeg,.png,.webp'})}
+      {field('gallery_image_urls','Gallery URLs (one per line)','textarea')}</section></div>
+      <div className="listing-actions"><button className="btn btn-primary">Save product</button><a className="btn btn-outline" href="/admin/products.php">Cancel</a></div>
+    </form></section></>
+}
+export default function Editors({site,section}){
+  return section==='demos'?<DemoEditor site={site}/>:<Products site={site}/>
+}
