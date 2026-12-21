@@ -1,4 +1,4 @@
-﻿import {useState,Fragment} from 'react'
+import {useState,Fragment} from 'react'
 
 const types={upi:'Manual — UPI ID (customer pays & submits UTR)',razorpay:'Automatic — Razorpay-compatible (UPI/Card/Netbanking via API)',watchpays:'Automatic — WatchPays',crypto:'Crypto — USDT (customer pays & submits TXID)'}
 const names={upi:'Manual UPI',crypto:'Crypto',razorpay:'Automatic — Razorpay',watchpays:'Automatic — WatchPays'}
@@ -47,6 +47,7 @@ export function Orders({site,token,Actions}){
   const {records,counts={},filter='all',search=''}=site
   const [selected,select]=useState([])
   const [opened,open]=useState([])
+  if(site.order!==undefined)return <OrderDetails site={site} token={token}/>
   const ids=records.map(o=>o.id)
   const total=Object.values(counts).reduce((a,b)=>a+Number(b),0)
   return <><div className="admin-topbar"><h1>Orders <small>({total} total)</small> {!!+counts.pending&&<span className="manage-badge" data-state="pending">{counts.pending} pending</span>}</h1>
@@ -62,8 +63,58 @@ export function Orders({site,token,Actions}){
         <td className="cb-col"><input type="checkbox" className="order-cb" aria-label={'Select '+o.order_ref} checked={selected.includes(o.id)} onChange={e=>select(e.target.checked?[...selected,o.id]:selected.filter(id=>id!==o.id))}/></td>
         <td><code>{o.order_ref}</code></td><td>{o.name||o.email}</td><td>{o.title}</td><td><strong style={{color:'#a78bfa'}}>₹{Number(o.amount).toLocaleString('en-IN')}</strong></td><td style={{textTransform:'capitalize'}}>{o.payment_method}</td><td><span className="manage-badge" data-state={o.status}>{o.status}</span></td>
         <td>{date.toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
-        <td><button className="btn btn-sm btn-primary" aria-expanded={active} onClick={()=>open(active?opened.filter(id=>id!==o.id):[...opened,o.id])}>{active?'Close':'Manage'}</button></td>
+        <td><a className="btn btn-sm btn-primary" href={'?id='+o.id}>Manage</a></td>
       </tr>{active&&<tr><td colSpan={9}><div className="manage-between"><div><strong>{o.email}</strong><p>{[o.utr_number,o.razorpay_order_id,o.razorpay_payment_id,o.crypto_amount&&o.crypto_amount+' USDT'].filter(Boolean).join(' · ')}</p>{o.payment_proof&&<a target="_blank" rel="noreferrer" href={'/uploads/proofs/'+encodeURIComponent(o.payment_proof)}>View proof</a>}</div><Actions section="orders" item={o} token={token}/></div></td></tr>}</Fragment>
     })}</tbody></table></div><Pager site={site}/></>
 }
 
+function OrderDetails({site,token}){
+  const o=site.order
+  const back=<a className="btn btn-outline btn-sm" href="/admin/orders.php">← Back to Orders</a>
+  if(!o)return <div className="admin-topbar"><h1>Order not found</h1>{back}</div>
+  const paid=['paid','delivered'].includes(o.status)
+  const date=new Date(String(o.created_at).slice(0,16).replace(' ','T')+':00Z')
+  const fields=[
+    ['User',o.name+' ('+o.email+')'],['Product',o.title],['Amount','₹'+Number(o.amount).toLocaleString('en-IN',{maximumFractionDigits:2})],
+    ['Method',o.payment_method],['UTR',o.utr_number],['Razorpay ID',o.razorpay_payment_id||o.razorpay_order_id],
+    ...(o.crypto_amount?[['USDT',o.crypto_amount]]:[]),
+    ['Status',<span className="manage-badge" data-state={o.status}>{o.status}</span>],
+    ['License Key',<code>{o.license_key||'—'}</code>],['Downloads',(o.download_count||0)+'/'+o.max_downloads],
+    ['Date',date.toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','')]
+  ]
+  function action(value,title,warning){
+    const danger=['delete','refund','reject'].includes(value)
+    const button='btn btn-block '+(danger?'btn-danger':value==='approve'?'btn-success':'btn-outline')
+    return <form method="post" action="/admin/manage.php">{token}
+      <input type="hidden" name="id" value={o.id}/><input type="hidden" name="order_ref" value={o.order_ref}/>
+      <input type="hidden" name="detail" value="1"/><input type="hidden" name="status" value={o.status}/>
+      <input type="hidden" name="action" value={value}/>
+      {warning?<details><summary className={button}>{title}</summary>
+        <p>{warning}</p>
+        {value==='refund'&&<input className="form-control" name="note" aria-label="Refund reason" placeholder="Reason (optional)"/>}
+        <button className={button} name="confirm_delete" value={value==='delete'?'yes':'no'}>Confirm {value==='approve'?'approval':value==='reject'?'rejection':value==='refund'?'refund':'deletion'}</button>
+      </details>:<button className={button}>{title}</button>}
+    </form>
+  }
+  return <>
+    <div className="admin-topbar"><h1 style={{overflowWrap:'anywhere'}}>Order: {o.order_ref}</h1>{back}</div>
+    <div className="s2col order-detail">
+      <section className="section-card"><h3>Order Details</h3>
+        <dl>{fields.map(([key,val])=><div className="order-field" key={key}><dt>{key}</dt><dd>{val||'—'}</dd></div>)}</dl>
+        {o.payment_proof&&<div style={{marginTop:16}}><p>Payment Proof:</p><a className="btn btn-sm btn-outline" target="_blank" rel="noreferrer" href={'/uploads/proofs/'+encodeURIComponent(o.payment_proof)}>View Screenshot</a></div>}
+      </section>
+      <section className="section-card order-controls"><h3>Actions</h3>
+        {paid?<><div className="alert alert-success">Payment verified. {o.status==='delivered'||+o.email_sent?'File delivered.':'Delivery email not confirmed.'}</div>
+          <a className="btn btn-outline btn-sm btn-block" href={'/admin/download_file.php?id='+o.product_id} target="_blank" rel="noreferrer">Test Download Link</a>
+          {action('resend','📧 Resend Delivery Email')}
+          {action('refund','↩️ Cancel Order & Refund','Credit ₹'+o.amount+' to the customer’s store wallet and revoke download access?')}
+        </>:o.status==='pending'?<>
+          <div className="alert">Payment pending verification.</div>
+          {o.payment_method!=='razorpay'&&action('approve','Approve & Deliver','Confirm you have verified the payment of ₹'+o.amount+'.')}
+          {action('reject','Reject Order','Reject this pending payment?')}
+        </>:<div className="alert">Order status: {o.status}</div>}
+        <hr/>{action('delete','🗑️ Delete Order','Permanently delete order '+o.order_ref+'? This cannot be undone and will not issue a refund.')}
+      </section>
+    </div>
+  </>
+}

@@ -20,3 +20,13 @@
 th.cb-col, td.cb-col { width:44px; text-align:center; padding-left:8px !important; }
 .order-cb { width:16px; height:16px; cursor:pointer; accent-color:#7c3aed; }
 .no-cb { color:var(--border); font-size:18px; line-height:1; }
+.store-admin .order-detail{align-items:stretch}
+.order-field{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.order-field dt,.order-detail p{color:var(--muted)}
+.order-field dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0}
+.order-field code{white-space:normal}
+.order-controls .btn{display:flex;width:100%;justify-content:center;cursor:pointer}
+.order-controls form,.order-controls details p,.order-controls details button{margin-top:10px}
+.order-controls .alert{margin-bottom:26px}
+.order-controls hr{border:0;border-top:1px solid var(--border);margin:16px 0}
+.order-controls summary::-webkit-details-marker{display:none}

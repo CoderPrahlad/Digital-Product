@@ -29,6 +29,10 @@ export async function managementData(section,id,page,query){
     return {vendors,withdrawals,records}
   }
   if(section==='orders'){
+    if(query.id!==undefined){
+      const [order]=await rows(queries.orders.replace('SELECT o.id', "SELECT o.product_id,o.license_key,o.download_count,o.email_sent,COALESCE((SELECT NULLIF(key_value,'') FROM settings WHERE key_name='max_downloads'),3) max_downloads,o.id").replace(' ORDER BY o.id DESC',' WHERE o.id=?'),[Number.isSafeInteger(id)?id:0])
+      return {page,records:[],order:order||null}
+    }
     const filter=['pending','paid','delivered','rejected','refunded'].includes(query.status)?query.status:'all'
     const search=typeof query.q==='string'?query.q.trim().slice(0,150):''
     const conditions=[],params=[]
@@ -118,9 +122,14 @@ async function payout(id,action,note){
 export async function manage(res,b){
   const {section:s,action:a,id}=b
   if(!sections.includes(s))return res.status(404).end()
-  const back='/admin/'+s+'.php'+(s==='user_view'?'?id='+Number(id):s==='settings'&&b.tab?'#'+encodeURIComponent(b.tab):'')
+  const back='/admin/'+s+'.php'+((s==='user_view'||(s==='orders'&&b.detail==='1'))?'?id='+Number(id):s==='settings'&&b.tab?'#'+encodeURIComponent(b.tab):'')
   const fail=msg=>redirect(res,back,msg)
   if(s==='orders'){
+    if(a==='delete'){
+      if(b.confirm_delete!=='yes')return fail('Confirm deletion first.')
+      const result=await rows('DELETE FROM orders WHERE id=? AND order_ref=? AND status=?',[id,b.order_ref,b.status])
+      return redirect(res,'/admin/orders.php',result.affectedRows?'Order deleted.':'Order changed or unavailable. Review before deleting.')
+    }
     if(a==='approve'&&!await fulfill(b.order_ref))return fail('Order requires gateway verification or was already processed.')
     if(a==='reject')await reject(b.order_ref)
     if(a==='refund')await refund(b.order_ref,b.note||'')
