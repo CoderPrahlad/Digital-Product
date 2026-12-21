@@ -103,7 +103,7 @@ function Products({site}){
       <div className="catalog-heading"><h2>{tabs[tab]}</h2>
         <input className="form-control" type="search" aria-label="Search products" placeholder="Search products..." value={query} onChange={e=>set(e.target.value)}/>
       </div>
-      <div className="table-wrap"><table className="admin-table product-admin-table">
+      <div className="table-wrap"><table id="product-list" className="admin-table product-admin-table">
         <thead><tr>{['#','Thumbnail','Title','Category','Seller','Price',...(pending?['Seller price','Seller earns']:['Views','File']),'Status','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead>
         <tbody>{!visible.length&&<tr><td colSpan={10} className="product-empty">No products found</td></tr>}
         {visible.map(i=><tr key={i.id}>

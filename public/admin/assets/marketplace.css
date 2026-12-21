@@ -1,0 +1,138 @@
+/* ── MARKETPLACE RESPONSIVE ─────────────────────────────── */
+
+/* Stat grid — 4 col → 2 col → 1 col */
+.stat-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+}
+@media (max-width: 900px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+@media (max-width: 500px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+  .stat-card {
+    padding: 12px !important;
+  }
+  .stat-card h3 {
+    font-size: 18px !important;
+  }
+}
+
+/* Admin topbar — stack on mobile */
+.admin-topbar {
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+@media (max-width: 600px) {
+  .admin-topbar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+  .admin-topbar h1 {
+    font-size: 18px !important;
+  }
+}
+
+/* Vendor detail — 2 col grid → 1 col */
+@media (max-width: 768px) {
+  div[style*="grid-template-columns:1fr 1fr"] {
+    display: block !important;
+  }
+  div[style*="grid-template-columns:1fr 1fr"] > .section-card {
+    margin-bottom: 16px !important;
+  }
+}
+
+/* Tables — horizontal scroll */
+.table-wrap {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+.table-wrap table {
+  min-width: 600px;
+}
+
+/* Pending withdraw action row — stack on mobile */
+@media (max-width: 600px) {
+  .table-wrap table td[style*="display:flex"] {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  .table-wrap table td form {
+    flex-wrap: wrap !important;
+  }
+  .table-wrap table td input[style*="width:120px"] {
+    width: 100% !important;
+  }
+}
+
+/* Tab buttons — scroll horizontally */
+.stabs-wrap {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  flex-wrap: nowrap !important;
+}
+@media (max-width: 500px) {
+  .stab-btn {
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* Payout details — flex rows stack */
+@media (max-width: 500px) {
+  div[style*="justify-content:space-between"] {
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+}
+
+/* Pending withdraw form — stack */
+@media (max-width: 600px) {
+  div[style*="display:flex;gap:8px"] > form {
+    width: 100% !important;
+  }
+  div[style*="display:flex;gap:8px"] > form button {
+    width: 100% !important;
+    margin-top: 6px !important;
+  }
+}
+
+/* Product cards in vendor view */
+@media (max-width: 500px) {
+  div[style*="display:flex;gap:12px;align-items:center"] {
+    flex-wrap: wrap !important;
+  }
+  div[style*="display:flex;gap:5px;flex-shrink:0"] {
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    margin-top: 6px !important;
+  }
+}
+
+/* Section card padding */
+@media (max-width: 500px) {
+  .section-card {
+    padding: 14px !important;
+  }
+}
+
+/* Recent sales table badges */
+@media (max-width: 600px) {
+  .table-wrap table th, .table-wrap table td {
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+  }
+}
+
+
+.stabs-wrap{display:flex;gap:0;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:5px;margin-bottom:22px;overflow-x:auto;flex-wrap:nowrap}
+.stab-btn{padding:9px 18px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted2);white-space:nowrap;cursor:pointer;border:none;background:none;transition:all .18s;text-decoration:none}
+.stab-btn.active,.stab-btn:hover{background:var(--primary);color:#fff}
+.spanel{display:none}.spanel.active{display:block}

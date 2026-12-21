@@ -1,6 +1,6 @@
-﻿.store-admin .admin-main,.store-admin .s2col>*{min-width:0}
+.store-admin .admin-main,.store-admin .s2col>*{min-width:0}
 .store-admin .s2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
-.store-admin .admin-main .stabs-wrap{flex-wrap:wrap;gap:6px}
+.store-admin .admin-main .stabs-wrap{flex-wrap:nowrap;overflow-x:auto;gap:6px}
 .store-admin .admin-main .stab-btn{white-space:nowrap;cursor:pointer}
 .store-admin .section-card :is(p,code){overflow-wrap:anywhere;line-height:1.65;font-size:.9rem;margin-bottom:14px}
 .store-admin .section-card h3{margin-bottom:18px}
@@ -26,10 +26,16 @@
 .manage-actions .form-control{padding:6px 10px;max-width:180px}
 .manage-actions details[open] summary{margin-bottom:8px}
 .manage-between{justify-content:space-between;margin:16px 0}
-.manage-chart{height:190px;display:flex;align-items:end;gap:4px;border-bottom:1px solid #7987ae44}
-.manage-chart div{flex:1;background:linear-gradient(#9363ff,#365dee);border-radius:5px 5px 0 0}
 @media(max-width:850px){
 .store-admin .s2col,.store-admin .section-card .form-row{grid-template-columns:minmax(0,1fr)}
 .store-admin .admin-main .stabs-wrap{flex-wrap:nowrap;overflow-x:auto}
 .store-admin .admin-main .role-filter{flex-wrap:wrap}
 }
+
+.user-role{white-space:nowrap;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(99,102,241,.15);color:#818cf8}
+.user-role[data-role=seller]{background:rgba(251,191,36,.15);color:#f59e0b}
+.store-admin[data-page=users] td:is(:first-child,[data-field=joined]){color:var(--muted)}
+.store-admin[data-page=users] td[data-field=joined]{font-size:12px}
+.status-ring{width:170px;height:170px;border-radius:50%;margin:20px auto;mask:radial-gradient(circle,transparent 46%,black 47%)}
+.store-admin :is(.an-stat-icon,.stat-icon) svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7}
+.store-admin .an-chart-card{min-width:0}

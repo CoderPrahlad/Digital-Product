@@ -20,12 +20,19 @@ const privateKeys=['smtp_pass','google_client_secret','tg_bot_token']
 const keys=['site_url','site_tagline','payment_mode','mail_from_name','smtp_host','smtp_user','smtp_port','mail_from','tg_chat_id','google_client_id','site_name','logo_url','whatsapp_number','tg_channel_url','yt_channel_url','ga4_id','owner_tg_username','owner_tg_url','maintenance_mode','max_downloads','download_expiry_hours','vendor_buyer_fee_percent','vendor_commission_percent','referral_commission_pct']
 export const sections=[...Object.keys(queries),'settings']
 export async function managementData(section,id,page,query){
-  const groups={users:['users','role'],orders:['orders','status'],newsletter:['newsletter_subscribers','status'],marketplace:['products','approval_status'],reviews:['reviews','status'],payouts:['withdraw_requests','status']}
+  if(section==='marketplace'){
+    const [vendors,withdrawals,records]=await Promise.all([
+      rows("SELECT u.id,u.name,u.email,u.created_at,COALESCE(e.total_sales,0) total_sales,COALESCE(e.unpaid,0) unpaid,COALESCE(e.total_earned,0) total_earned,(SELECT COUNT(*) FROM products p WHERE p.seller_id=u.id AND p.id NOT IN (SELECT product_id FROM store_archived_products)) total_products FROM users u LEFT JOIN (SELECT seller_id,COUNT(*) total_sales,SUM(seller_amount) total_earned,SUM(IF(payout_status='unpaid',seller_amount,0)) unpaid FROM seller_earnings GROUP BY seller_id) e ON e.seller_id=u.id WHERE u.role='seller' ORDER BY u.id DESC"),
+      rows("SELECT * FROM ("+queries.payouts+") w WHERE status='pending' ORDER BY id"),
+      rows("SELECT * FROM ("+queries.marketplace+") p WHERE approval_status='pending' ORDER BY id")
+    ])
+    return {vendors,withdrawals,records}
+  }
+  const groups={users:['users','role'],orders:['orders','status'],newsletter:['newsletter_subscribers','status'],reviews:['reviews','status'],payouts:['withdraw_requests','status']}
   const result={page}
   if(Object.hasOwn(groups,section)){
     const [table,key]=groups[section]
-    const where=section==='marketplace'?' WHERE seller_id IS NOT NULL AND id NOT IN (SELECT product_id FROM store_archived_products)':''
-    const counts=await rows('SELECT '+key+' label, COUNT(*) n FROM '+table+where+' GROUP BY '+key)
+    const counts=await rows('SELECT '+key+' label, COUNT(*) n FROM ' +table+' GROUP BY '+key)
     result.counts=Object.fromEntries(counts.map(r=>[r.label,r.n]))
     if(section==='users')result.counts={buyer:0,seller:0,...result.counts}
     const selected=query[section==='users'?'role':'status']
@@ -48,11 +55,14 @@ export async function managementData(section,id,page,query){
     result.siteOrigin=origin()
   }
   if(section==='analytics'){
-    const [top,statuses]=await Promise.all([
+    const [top,statuses,[stats],records]=await Promise.all([
       rows("SELECT p.title,COUNT(*) sales,SUM(o.amount) revenue FROM orders o JOIN products p ON p.id=o.product_id WHERE o.status IN ('paid','delivered') GROUP BY p.id,p.title ORDER BY revenue DESC LIMIT 8"),
-      rows('SELECT status,COUNT(*) count FROM orders GROUP BY status')
+      rows('SELECT status,COUNT(*) count FROM orders GROUP BY status'),
+      rows("SELECT SUM(amount) revenue,SUM(IF(created_at>=NOW()-INTERVAL 30 DAY,amount,0)) monthly,SUM(IF(created_at>=NOW()-INTERVAL 7 DAY,amount,0)) weekly,COUNT(*) paid FROM orders WHERE status IN ('paid','delivered')"),
+      rows("SELECT DATE_FORMAT(created_at,'%Y-%m-%d') day,SUM(amount) revenue FROM orders WHERE status IN ('paid','delivered') AND created_at>=CURDATE()-INTERVAL 12 MONTH GROUP BY DATE_FORMAT(created_at,'%Y-%m-%d') ORDER BY day")
+
     ])
-    Object.assign(result,{top,statuses})
+    return {top,statuses,stats,records,today:new Date().toISOString().slice(0,10)}
   }
   result.records=await records(section,id,page)
   return result

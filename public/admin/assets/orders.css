@@ -1,0 +1,22 @@
+/* Bulk action bar */
+.bulk-bar {
+  display:none; align-items:center; gap:12px; flex-wrap:wrap;
+  background:rgba(124,58,237,.1); border:1px solid rgba(124,58,237,.3);
+  border-radius:10px; padding:12px 18px; margin-bottom:14px; font-size:14px;
+}
+.bulk-bar.show { display:flex; }
+.bulk-count { font-weight:800; color:#a78bfa; }
+.bulk-btn { padding:8px 18px; font-size:13px; font-weight:600; border-radius:8px; cursor:pointer; transition:.18s; }
+.bulk-approve { background:rgba(16,185,129,.15); color:#10b981; border:1px solid rgba(16,185,129,.3); }
+.bulk-approve:hover { background:rgba(16,185,129,.28); }
+.bulk-reject  { background:rgba(239,68,68,.1); color:#ef4444; border:1px solid rgba(239,68,68,.25); }
+.bulk-reject:hover { background:rgba(239,68,68,.22); }
+.bulk-clear   { background:none; color:var(--muted); border:1px solid var(--border); }
+.bulk-clear:hover { color:var(--text); border-color:var(--text); }
+.bulk-delete  { background:rgba(239,68,68,.18); color:#fff; border:1px solid #ef4444; }
+.bulk-delete:hover { background:#ef4444; }
+
+/* Checkbox column */
+th.cb-col, td.cb-col { width:44px; text-align:center; padding-left:8px !important; }
+.order-cb { width:16px; height:16px; cursor:pointer; accent-color:#7c3aed; }
+.no-cb { color:var(--border); font-size:18px; line-height:1; }

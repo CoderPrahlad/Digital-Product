@@ -1,3 +1,5 @@
+import {Line} from './Overview'
+import {icons} from './Icons'
 import {useState} from 'react'
 import Settings from './Settings'
 
@@ -12,6 +14,7 @@ const commands={
   payouts:['paid','rejected'],coupons:['toggle','delete'],gateways:['toggle','delete']
 }
 const columns={
+  vendors:'name email total_products total_sales total_earned unpaid joined',
   users:'id name email phone role orders_paid joined',
   orders:'order_ref email title amount payment_method status created_at',
   reviews:'product name rating title body status',
@@ -42,8 +45,9 @@ function cell(k,r){
   if(k==='orders_paid')return <strong className="manage-good">{v}</strong>
   if(k==='value')return r.type==='percent'?v+'%':money(v)
   if(v==null||v==='')return '—'
+  if(k==='role'&&['buyer','seller'].includes(v))return <span className="user-role" data-role={v}>{v==='buyer'?<>&#128722; Buyer</>:<>&#127978; Seller</>}</span>
   if(['role','status','approval_status'].includes(k))return badge(v)
-  if(['amount','price','min_order','revenue'].includes(k))return <strong>{money(v)}</strong>
+  if(['unpaid','total_earned','amount','price','min_order','revenue'].includes(k))return <strong>{money(v)}</strong>
   if(k==='name'||k==='code')return <strong>{v}</strong>
   if(k==='rating')return <span className="manage-rating">{'★'.repeat(Math.max(0,Math.min(5,+v)))}</span>
   if(k==='phone'&&/^[+0-9 ()-]+$/.test(v))return <a href={'https://wa.me/'+v.replace(/\D/g,'')} target="_blank" rel="noreferrer">{v}</a>
@@ -64,7 +68,7 @@ function Editor({section,item={},token}){
   </form>
 }
 function Actions({section,item,token,edit}){
-  if(section==='users')return <a className="btn btn-outline btn-sm" href={'/admin/user_view.php?id='+item.id}>View / Edit</a>
+  if(section==='users'||section==='vendors')return <a className="btn btn-outline btn-sm" href={'/admin/user_view.php?id='+item.id}>View</a>
   if(section==='marketplace')return <a className="btn btn-outline btn-sm" href={'/admin/products.php?edit='+item.id+'#product-form'}>View Product</a>
   let buttons=commands[section]||[]
   if(section==='orders')buttons=item.status==='pending'?(item.payment_method==='razorpay'?['reject']:['approve','reject']):['paid','delivered'].includes(item.status)?['resend','refund']:[]
@@ -108,18 +112,54 @@ function Profile({site,token}){
     <section className="section-card"><h3>Wishlist</h3><Table section="saved" rows={site.saved}/></section>
   </>
 }
-function Analytics({site}){
-  const values=site.records.slice(0,30).reverse()
-  const max=Math.max(1,...values.map(v=>v.revenue))
-  const total=site.statuses.reduce((n,s)=>n+s.count,0)
-  return <><div className="admin-topbar"><h1>Sales Analytics</h1></div>
-    <section className="section-card"><h3>Revenue Over Time</h3>
-      <div className="manage-chart">{values.map(v=><div key={v.day} title={v.day+' · '+money(v.revenue)} style={{height:Math.max(1,100*v.revenue/max)+'%'}}/>)}</div>
-      <div className="manage-between">{values[0]?.day}<span>{values.at(-1)?.day}</span></div>
+function Marketplace({site}){
+  const {vendors,withdrawals,records}=site
+  const [tab,set]=useState(withdrawals.length?0:records.length?1:2)
+  const sum=k=>vendors.reduce((n,v)=>n+Number(v[k]),0)
+  const tabs=['Pending Withdrawals','Pending Approvals','All Vendors']
+  const lists=[withdrawals,records,vendors]
+  return <>
+    <div className="admin-topbar"><h1>Marketplace</h1><a className="btn btn-outline" href="/admin/payouts.php">Vendor Payouts</a></div>
+    <div className="stat-grid">{[vendors.length,money(sum('unpaid')),withdrawals.length,sum('total_sales')].map((n,i)=><div key={i} className="stat-card"><div className="stat-icon">{icons[[7,6,8,5][i]]}</div><div><h3>{n}</h3><p>{['Total Vendors','Total Unpaid','Pending Withdrawals','Total Sales'][i]}</p></div></div>)}</div>
+    <nav className="stabs-wrap">{tabs.map((name,i)=><button key={name} className={'stab-btn'+(tab===i?' active':'')} onClick={()=>set(i)}>{name} ({lists[i].length})</button>)}</nav>
+    <section className="section-card"><h3>{tabs[tab]}</h3>
+      {tab===1&&<a className="btn btn-primary btn-sm" href="/admin/products.php?vendor=pending">Review seller listings</a>}
+      <Table section={['payouts','marketplace','vendors'][tab]} rows={lists[tab]} token={<><input type="hidden" name="csrf_token" value={site.csrf}/><input type="hidden" name="section" value={tab===0?'payouts':'marketplace'}/></>}/>
     </section>
-    <div className="s2col"><section className="section-card"><h3>Best-Selling Products</h3><Table rows={site.top} section="top"/></section>
-    <section className="section-card"><h3>Order Status</h3>{site.statuses.map(s=><div key={s.status} className="summary-row">{badge(s.status)}<progress max={total} value={s.count}/>{s.count}</div>)}</section></div>
-    <Table rows={site.records} section="analytics"/>
+  </>
+}
+function Analytics({site}){
+  const [period,set]=useState(0)
+  const {stats,statuses,top,records,today}=site
+  const end=new Date(today+'T00:00Z')
+  const values=Array(period?12:30).fill(0)
+  const labels=values.map((_,i)=>{
+    const date=new Date(end),offset=values.length-1-i
+    if(period===2)date.setUTCMonth(date.getUTCMonth()-offset,1)
+    else date.setUTCDate(date.getUTCDate()-offset*(period?7:1))
+    return date.toISOString().slice(5,period===2?7:10)
+  })
+  for(const row of records){
+    const date=new Date(row.day+'T00:00Z')
+    const age=period===2?(end.getUTCFullYear()-date.getUTCFullYear())*12+end.getUTCMonth()-date.getUTCMonth():Math.floor((end-date)/(86400000*(period?7:1)))
+    if(age>=0&&age<values.length)values[values.length-1-age]+=Number(row.revenue)
+  }
+  const total=statuses.reduce((n,s)=>n+Number(s.count),0)
+  const colors=['#8054ff','#10b981','#38bdf8','#f59e0b','#f87171','#ec4899']
+  let start=0
+  const ring=statuses.map((s,i)=>{
+    const from=start
+    start+=360*s.count/total
+    return colors[i%colors.length]+' '+from+'deg '+start+'deg'
+  })
+  const max=Math.max(1,...top.map(p=>p.sales))
+  return <><div className="an-topbar"><h1>Sales Analytics</h1><div className="period-tabs">{['Daily','Weekly','Monthly'].map((p,i)=><button key={p} onClick={()=>set(i)} className={'period-tab'+(i===period?' active':'')}>{p}</button>)}</div></div>
+    <div className="an-stat-grid">{[money(stats.revenue),money(stats.monthly),money(stats.weekly),stats.paid,statuses.find(s=>s.status==='pending')?.count||0].map((n,i)=><div key={i} className="an-stat" style={{'--accent-grad':'linear-gradient(90deg,'+colors[i]+','+colors[i]+'99)'}}><span className="an-stat-icon" style={{color:colors[i]}}>{icons[[6,8,8,5,5][i]]}</span><div className="an-stat-val">{n}</div><div className="an-stat-label">{['All-Time Revenue','This Month','This Week','Paid Orders','Pending Orders'][i]}</div></div>)}</div>
+    <section className="an-chart-card"><h3>📊 Revenue Over Time <small style={{marginLeft:'auto',color:'var(--muted)'}}>{['Last 30 days','Last 12 weeks','Last 12 months'][period]}</small></h3>
+      <div style={{maxWidth:820,margin:'auto'}}><Line labels={labels} values={values}/></div>
+    </section>
+    <div className="an-bottom"><section className="an-chart-card"><h3>🏆 Best-Selling Products</h3>{top.map((p,i)=><div className="product-bar" key={i}><div className="product-bar-header"><strong>{p.title}</strong><span>{p.sales} sold · {money(p.revenue)}</span></div><div className="product-bar-track"><div className="product-bar-fill" style={{width:p.sales/max*100+'%'}}/></div></div>)}</section>
+    <section className="an-chart-card"><h3>🍩 Order Status</h3><div className="status-ring" style={{background:ring.length?'conic-gradient('+ring.join(',')+')':'var(--border)'}}/><div className="donut-legend">{statuses.map((s,i)=><div key={s.status} className="donut-legend-item"><span className="donut-legend-dot" style={{background:colors[i%colors.length]}}/>{label(s.status)} · {s.count}</div>)}</div></section></div>
   </>
 }
 export default function Management({section,site}){
@@ -129,6 +169,7 @@ export default function Management({section,site}){
   const token=<><input type="hidden" name="csrf_token" value={site.csrf}/><input type="hidden" name="section" value={section}/></>
   if(section==='settings')return <Settings site={site} token={token}/>
   if(section==='user_view')return <Profile site={site} token={token}/>
+  if(section==='marketplace')return <Marketplace site={site}/>
   if(section==='analytics')return <Analytics site={site}/>
   const filterKey=section==='users'?'role':'status'
   const visible=search?records.filter(r=>Object.values(r).join(' ').toLowerCase().includes(search.toLowerCase())):records
@@ -136,7 +177,6 @@ export default function Management({section,site}){
   return <>
     <div className="admin-topbar"><h1>{titles[section]}</h1>
       {section==='newsletter'?<a className="btn btn-primary" href="/api/store/admin-export">Export CSV</a>:
-       section==='marketplace'?<a className="btn btn-primary" href="/admin/products.php?vendor=pending">Review seller listings</a>:
        fields[section]?<button className="btn btn-primary" onClick={()=>edit({})}>+ {section==='gateways'?'Add Gateway':'Create Coupon'}</button>:
        <span className="manage-muted">{visible.length} shown</span>}
     </div>

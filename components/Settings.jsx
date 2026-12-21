@@ -59,24 +59,26 @@ export default function Settings({site,token}){
       </>}
       {tab==='telegram'&&<>
         {panel('✈️ Telegram Bot','tg_bot_token tg_chat_id','Save Telegram Settings')}
-        <section className="section-card"><h3>How to Set Up</h3><p>Create your bot with BotFather, start a chat with it and save the bot token and destination chat ID here.</p></section>
+        <section className="section-card"><h3>&#8505; How to Set Up</h3><p>Create your bot with BotFather, start a chat with it and save the bot token and destination chat ID here.</p></section>
       </>}
       {tab==='google'&&<>
         {panel('🔐 Google OAuth','google_client_id google_client_secret','Save Google Settings')}
-        <section className="section-card"><h3>Setup Guide</h3><p>Add this authorized redirect URI to your Google OAuth web client.</p><code>{site.siteOrigin}/auth/google_callback.php</code></section>
+        <section className="section-card"><h3>&#8505; Setup Guide</h3><p>Add this authorized redirect URI to your Google OAuth web client.</p><code>{site.siteOrigin}/auth/google_callback.php</code></section>
       </>}
       {tab==='referral'&&<>
         {panel('🤝 Referral / Affiliate Program','referral_commission_pct','Save Referral Settings')}
+        <section className="section-card"><h3>&#8505; How It Works</h3><div className="s-info-box">Customers share their referral link from the dashboard. The commission percentage determines their store credit on qualifying purchases.</div></section>
         {panel('Marketplace Fees','vendor_buyer_fee_percent vendor_commission_percent','Save Fees')}
       </>}
       {tab==='newsletter'&&<>
         <section className="section-card"><h3>📬 Newsletter Subscribers</h3><p>{site.subscribers.active} active · {site.subscribers.total} total</p><a className="btn btn-primary" href="/admin/newsletter.php">Manage Subscribers</a></section>
-        <section className="section-card"><h3>Auto-Email Triggers</h3><p>Configure SMTP for password reset links and order delivery emails.</p></section>
+        <section className="section-card"><h3>&#8505; Auto-Email Triggers</h3><p>Configure SMTP for password reset links and order delivery emails.</p></section>
       </>}
       {tab==='gateways'&&<>
         <section className="section-card"><h3>💳 Payment Gateways</h3><a className="btn btn-primary" href="/admin/gateways.php">Manage Gateways</a></section>
-        <section className="section-card"><h3>Supported Gateways</h3><p>Razorpay, WatchPays, manual UPI and USDT.</p></section>
+        <section className="section-card"><h3>&#128179; Supported Gateways</h3><p>Razorpay, WatchPays, manual UPI and USDT.</p></section>
       </>}
     </div>
+    <nav className="manage-between" aria-label="Other tools">{['Coupons','Reviews','Payouts','Messages','Newsletter'].map(name=><a key={name} className="btn btn-outline btn-sm" href={'/admin/'+name.toLowerCase()+'.php'}>{name}</a>)}</nav>
   </>
 }

@@ -2,7 +2,7 @@ import {useState,useEffect} from 'react'
 import {icons} from './Icons'
 const money=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2})
 const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
-function Line({labels,values}){
+export function Line({labels,values}){
   const max=Math.max(1,...values),step=480/Math.max(values.length-1,1)
   const y=v=>175-v/max*150
   return <svg viewBox="0 0 540 208" style={{width:'100%',marginTop:20}} role="img" aria-label={'Chart, total '+values.reduce((a,b)=>a+b,0)}>

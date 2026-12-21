@@ -200,7 +200,9 @@
 .store-admin :is(#addCatModal,#editCatModal)>div {background:linear-gradient(145deg,#211c39,var(--surface))!important;border:1px solid #484069!important;border-radius:20px!important;max-height:90vh;overflow:auto}
 
 /* Product catalog */
-.store-admin .admin-main .product-admin-table {min-width:1000px}
+.store-admin[data-page=products] #product-list {width:100%;min-width:1000px;table-layout:auto}
+.store-admin[data-page=products] #product-list thead {display:table-header-group}
+.store-admin[data-page=products] #product-list th {display:table-cell}
 .store-admin .admin-main .product-admin-table th {padding:13px 10px}
 .store-admin .admin-main .product-admin-table td {padding:12px 10px}
 .store-admin .admin-main .product-admin-table th:first-child,
@@ -211,7 +213,7 @@
 .store-admin .admin-main .product-admin-table td:nth-child(3) {min-width:180px}
 .store-admin .admin-main .product-admin-table th:last-child,
 .store-admin .admin-main .product-admin-table td:last-child {min-width:170px}
-.store-admin .admin-main .product-thumbnail {width:44px;height:36px;object-fit:contain;background:var(--well);border:1px solid var(--edge);border-radius:5px;vertical-align:middle}
+.store-admin .admin-main .product-thumbnail {width:50px;height:38px;object-fit:contain;background:var(--well);border:1px solid var(--edge);border-radius:6px;vertical-align:middle}
 .store-admin .admin-main .product-title {color:var(--ink);overflow-wrap:anywhere}
 .store-admin .admin-main .product-slug {color:var(--hint);font-size:11px;overflow-wrap:anywhere}
 .store-admin .admin-main .product-seller {font-size:12px}
@@ -222,8 +224,8 @@
 .store-admin .admin-main .product-views {color:var(--hint);white-space:nowrap}
 .store-admin .admin-main .product-old-price {color:var(--hint);font-size:11px}
 .store-admin .admin-main .product-price {color:#b79cff}
-.store-admin .admin-main .product-file-ready {color:#34d399;white-space:nowrap}
-.store-admin .admin-main .product-file-missing {color:#fb7185;white-space:nowrap}
+.store-admin .admin-main .product-file-ready {color:#34d399}
+.store-admin .admin-main .product-file-missing {color:#fb7185}
 .store-admin .admin-main .product-actions {display:flex;align-items:center;gap:5px}
 .store-admin .admin-main .product-actions .btn {padding:7px 10px;font-size:11px}
 .store-admin .admin-main .product-empty {padding:30px;text-align:center;color:var(--hint)}
@@ -267,9 +269,3 @@
   .store-admin #product-form .listing-actions {flex-wrap:wrap}
   .store-admin #product-form .listing-actions .btn {flex:1;white-space:nowrap}
 }
-
-.store-admin .admin-main .cat-grid {
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,max(256px,22%)),1fr));
-}
-.store-admin .admin-main .cat-card {background:var(--surface)}
-.store-admin .admin-main .cat-card-actions {align-self:end}

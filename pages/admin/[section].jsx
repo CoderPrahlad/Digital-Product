@@ -37,21 +37,29 @@ export default function Admin({site,section}){
   const [open,set]=useState(false)
   const alerts=site.messages.map((m,i)=><p key={i} className="alert" role="status">{m}</p>)
   const head=<Head><title>{section+' — '+site.site}</title>
-    {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/admin/assets/workspace.css','/account.css',site.records&&'/admin/assets/management.css',section==='dashboard'&&'/overview.css',section==='demos'&&'/admin/assets/demos.css',section==='products'&&'/products-admin.css'].filter(Boolean).map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
-  if(section==='login')return <>{head}<form style={{maxWidth:420,margin:'15vh auto'}} className="ac-card" method="post" action="/staff-login.php">
-    <h1>{site.setup?'Create Admin':'Admin Login'}</h1>{alerts}<Token site={site} action={site.setup?'create':'login'}/>
-    <label>Username<input className="form-control" name="username" required/></label>
-    <label>Password<input type="password" className="form-control" name="password" required/></label>
-    {site.setup&&<label>Confirm password<input type="password" name="password2" required className="form-control"/></label>}
-    <button className="btn btn-primary">{site.setup?'Create admin':'Login'}</button> <a href="/">View Site</a></form></>
-  const groups={0:'Overview',1:'Catalog',5:'Commerce',8:'Management'}
-  return <div className="admin-layout">{head}<div className="admin-mobile-bar"><button className="admin-hamburger" aria-expanded={open} aria-label="Menu" onClick={()=>set(!open)}>☰</button><a href="/" className="logo">⚡ {site.site}</a></div>
+    {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/admin/assets/workspace.css','/account.css',site.records&&'/admin/assets/management.css',['settings','analytics','orders','marketplace'].includes(section)&&'/admin/assets/'+section+'.css',section==='dashboard'&&'/overview.css',section==='demos'&&'/admin/assets/demos.css',section==='products'&&'/products-admin.css'].filter(Boolean).map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
+  if(section==='login')return <>{head}<div className="page-card" style={{marginTop:80,animation:'fadeInUp .4s ease'}}>
+    <h2>{site.setup?'Create Admin Account':'Admin Login'}</h2>
+    <p className="subtitle">{site.setup?'No admin account found yet - set one up to get started.':'DevStore Admin Panel'}</p>
+    {alerts}<form method="post" action="/staff-login.php">
+      <Token site={site} action={site.setup?'create':'login'}/>
+      <div className="form-group"><label htmlFor="username">{site.setup?'Admin Username':'Username'}</label><input className="form-control" id="username" name="username" required autoFocus/></div>
+      <div className="form-group"><label htmlFor="password">Password</label><input type="password" id="password" className="form-control" name="password" required/></div>
+      {site.setup&&<div className="form-group"><label htmlFor="password2">Confirm Password</label><input type="password" id="password2" name="password2" required className="form-control"/></div>}
+      <button className="btn btn-primary btn-block" style={{padding:13}}>{site.setup?'Create Admin Account':'Login to Admin'}</button>
+    </form><p style={{textAlign:'center',marginTop:14}}><a href="/" style={{color:'var(--muted)',fontSize:13}}>&larr; Back to Site</a></p></div></>
+  const groups={1:'Catalog',5:'Commerce',8:'Management'}
+  return <div className="admin-layout">{head}<div className="admin-mobile-bar"><a href="/admin/dashboard.php" className="logo">⚡ {site.site}</a><button className="admin-hamburger" aria-expanded={open} aria-label="Menu" onClick={()=>set(!open)}>☰</button></div>
     {open&&<div className="admin-sidebar-overlay open" onClick={()=>set(false)}/>}
     <aside id="adminSidebar" className={'admin-sidebar'+(open?' open ac-open':'')}>
     <button className="btn ac-menu" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/admin/dashboard.php">⚡ {site.site}</a>
-    <nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Analytics','Settings','View Site','Logout'].map((name,i)=><Fragment key={name}>
-    {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={i===10?'/':'/admin/'+name.toLowerCase()+'.php'}>{icons[i]} {name}</a>
-    {i===9&&['Coupons','Reviews','Payouts','Messages','Newsletter'].map((entry,j)=><a key={entry} className={section===entry.toLowerCase()?'active':''} href={'/admin/'+entry.toLowerCase()+'.php'}>{icons[[4,2,6,7,8][j]]} {entry}</a>)}</Fragment>)}</nav>
+    <div className="panel-label">Overview</div><nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Analytics','Settings'].map((name,i)=><Fragment key={name}>
+    {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={'/admin/'+name.toLowerCase()+'.php'}>{icons[i]}<span>{name}</span></a>
+    </Fragment>)}</nav>
+    <div style={{marginTop:'auto',paddingTop:20,borderTop:'1px solid var(--border)',position:'sticky',bottom:0,background:'var(--bg2)',paddingBottom:8}}>
+      <a href="/" target="_blank" rel="noopener" style={{display:'block',padding:'8px 12px',color:'var(--muted)',fontSize:13}}>{icons[10]}<span>View Site</span></a>
+      <a href="/admin/logout.php" style={{display:'block',padding:'8px 12px',color:'var(--danger)',fontSize:13}}>{icons[11]}<span>Logout</span></a>
+    </div>
     </aside><main className="admin-main">{alerts}
     {site.records?<Management site={site} section={section}/>:section==='categories'?<Categories site={site}/>:section==='dashboard'?<Overview d={site.metrics}/>:<Editors site={site} section={section}/>}</main></div>
 }
