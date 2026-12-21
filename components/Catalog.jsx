@@ -1,6 +1,6 @@
 import {useContext,useEffect,useState} from 'react'
 import {Rate,safeURL} from './Shell'
-export const imageURL=file=>'/uploads/products/'+encodeURIComponent(file)
+export const imageURL=file=>/^https:\/\//i.test(file)?file:'/uploads/products/'+encodeURIComponent(file)
 export const productURL=p=>'/product.php?slug='+encodeURIComponent(p.slug)
 export function Countdown({end}){
   const [clock,set]=useState('00:00:00')
@@ -48,7 +48,7 @@ export function Intro({site,demo}){
 function Grid({products}){
   return <div className="product-grid">{products.length?products.map(p=><Card key={p.id} p={p}/>):<p>No products found.</p>}</div>
 }
-const benefits=[['⚡','Instant Delivery','Auto delivered to your email after payment'],['🔐','Secure Payment','Razorpay encrypted checkout'],['🐛','Bug Free Code','Tested & production ready'],['💬','24/7 Support','WhatsApp support anytime'],['🚀','Fast Setup','Deploy in minutes'],['🛡️','Lifetime Access','Buy once, download forever']]
+const benefits=[['⚡','Account Downloads','Download from your account after approval'],['🔐','Secure Payment','Payment verification before delivery'],['🐛','Bug Free Code','Tested & production ready'],['💬','24/7 Support','WhatsApp support anytime'],['🚀','Fast Setup','Deploy in minutes'],['🛡️','Lifetime Access','Buy once, download forever']]
 export function Home({site,data:{products,categories,stats,f}}){
   return <>
     <Intro site={site.site}/>

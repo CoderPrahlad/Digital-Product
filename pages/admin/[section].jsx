@@ -1,3 +1,4 @@
+import Management from '../../components/Management'
 import Editors from '../../components/Editors'
 import Head from 'next/head'
 import {Fragment,useState} from 'react'
@@ -6,7 +7,7 @@ import {icons} from '../../components/Icons'
 import Overview from '../../components/Overview'
 export async function getServerSideProps({req,res,query,params}){
   const section=params.section.replace(/\.php$/,'')
-  if(!['login','dashboard','categories','products','demos'].includes(section))return {notFound:true}
+  if(!['login','dashboard','categories','products','demos','messages','orders','reviews','settings','analytics','users','newsletter','marketplace','payouts','gateways','coupons'].includes(section))return {notFound:true}
   const site=await context(req,res,{staff:section,id:Number(query.id)||-1,edit:Number(query.edit)||0,mode:['year','alltime'].includes(query.mode)?query.mode:'month',
     fm:+query.fm>=1&&+query.fm<=12?Math.trunc(query.fm):null,fy:+query.fy>=2000&&+query.fy<=2100?Math.trunc(query.fy):null})
   if(site.admin===(section==='login'))return {redirect:{destination:site.admin?'/admin/dashboard.php':'/admin/login.php',permanent:false}}
@@ -42,8 +43,8 @@ export default function Admin({site,section}){
     {open&&<div className="admin-sidebar-overlay open" onClick={()=>set(false)}/>}
     <aside id="adminSidebar" className={'admin-sidebar'+(open?' open ac-open':'')}>
     <button className="btn ac-menu" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/admin/dashboard.php">⚡ {site.site}</a>
-    <nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Analytics','Settings','View Site','Logout'].map((name,i)=><Fragment key={name}>
+    <nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Analytics','Settings','View Site','Logout','Messages','Reviews','Newsletter','Payouts','Coupons'].map((name,i)=><Fragment key={name}>
     {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={i===10?'/':'/admin/'+name.toLowerCase()+'.php'}>{icons[i]} {name}</a></Fragment>)}</nav>
     </aside><main className="admin-main">{alerts}
-    {section==='categories'?<Categories site={site}/>:section==='dashboard'?<Overview d={site.metrics}/>:<Editors site={site} section={section}/>}</main></div>
+    {site.management?<Management section={section} site={site}/>:section==='categories'?<Categories site={site}/>:section==='dashboard'?<Overview d={site.metrics}/>:<Editors site={site} section={section}/>}</main></div>
 }

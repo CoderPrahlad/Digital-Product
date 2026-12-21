@@ -1,16 +1,7 @@
-import {existsSync,readFileSync} from 'node:fs'
 import mysql from 'mysql2/promise'
 
 function connect(){
-  const values={...process.env}
-  if(existsSync('backend/config/.env')){
-    for (const line of readFileSync('backend/config/.env','utf8').split(/\r?\n/)){
-      const pair=line.match(/^(DB_[A-Z]+)\s*=\s*(.*)$/)
-      if(!pair)continue
-      const [,key,v]=pair
-      values[key]=process.env[key]??(v.startsWith('"')?JSON.parse(v):v.replace(/^'|'$/g,''))
-    }
-  }
+  const values=process.env
   for(const key of ['DB_HOST','DB_NAME','DB_USER','DB_PASS']){
     if(values[key]===undefined || (!values[key] && key!=='DB_PASS'))throw Error('Missing database setting '+key)
   }
@@ -20,4 +11,11 @@ function connect(){
 export async function rows(sql,args=[]){
   const pool=globalThis.storePool??=connect()
   return (await pool.execute(sql,args))[0]
+}
+
+export async function transaction(run){
+  const pool=globalThis.storePool??=connect()
+  const db=await pool.getConnection()
+  try{await db.beginTransaction();const result=await run(async(sql,args=[])=>(await db.execute(sql,args))[0]);await db.commit();return result}
+  catch(e){await db.rollback();throw e}finally{db.release()}
 }

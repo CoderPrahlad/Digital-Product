@@ -48,7 +48,7 @@ function Footer({site:s}){
     const form=e.currentTarget
     set('Subscribing…')
     try{
-      const result=await fetch('/api/newsletter_subscribe.php',{method:'POST',body:new FormData(form)})
+      const result=await fetch('/api/newsletter_subscribe.php',{method:'POST',body:new URLSearchParams(new FormData(form))})
       const data=await result.json()
       set(data.msg)
       if(data.ok)form.reset()
