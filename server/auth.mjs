@@ -20,8 +20,9 @@ export async function mail(to,subject,text){
   await smtp.sendMail({from:{address:e.MAIL_FROM,name:e.MAIL_FROM_NAME||''},to,subject,text,disableFileAccess:true,disableUrlAccess:true})
 }
 export function afterLogin(role,next){
+  if(role==='seller'&&next==='dashboard.php')return '/dashboard.php?tab=overview'
   if(typeof next==='string'&&/^(?:product|checkout|usdt_checkout|wishlist|dashboard|search|demo|success)\.php(?:\?[^#\r\n]*)?$/.test(next))return '/'+next
-  return role==='seller'?'/dashboard.php':'/'
+  return role==='seller'?'/dashboard.php?tab=overview':'/'
 }
 export async function auth(req,res,action,b){
   const admin=action==='staff-login',back=admin?'/admin/login.php':'/'+action+'.php'

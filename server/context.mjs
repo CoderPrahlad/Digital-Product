@@ -29,9 +29,9 @@ export async function context(req,res,p={}){
   if(p.account&&user)data.account=await account(user,p,s)
   return data
 }
-async function account({id,name},p,s){
+async function account({id,name,role},p,s){
   const query=sql=>rows(sql,[id])
-  const [[me],orders,wishlist,products,categories,withdrawals,wallet,refUsers,[es],[edit],[pending]]=await Promise.all([
+  const [[me],orders,wishlist,products,categories,withdrawals,wallet,refUsers,[es],[edit],[pending],sales]=await Promise.all([
     query('SELECT email,phone,payout_upi,payout_note,wallet_balance,referral_code FROM users WHERE id=?'),
     query("SELECT p.title,p.image,p.slug,o.order_ref,o.amount,o.status,o.created_at,IF(o.status IN ('paid','delivered'),o.download_token,NULL) download_token FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.created_at DESC"),
     query("SELECT p.id,p.title,p.slug,p.price,p.discount_price,p.image FROM wishlist w JOIN products p ON p.id=w.product_id WHERE w.user_id=? AND p.status='active' ORDER BY w.created_at DESC"),
@@ -42,11 +42,12 @@ async function account({id,name},p,s){
     rows('SELECT u.name,u.created_at,COALESCE((SELECT SUM(commission_amount) FROM referral_commissions WHERE buyer_id=u.id AND referrer_id=?),0) earned FROM users u WHERE referred_by=?',[id,id]),
     query("SELECT COUNT(*) total_sales,SUM(seller_amount) total_earned,SUM(IF(payout_status='unpaid',seller_amount,0)) unpaid_balance,SUM(IF(payout_status='paid',seller_amount,0)) paid_out FROM seller_earnings WHERE seller_id=?"),
     p.pid?rows('SELECT id,title,short_desc,description,demo_url,features,image FROM products WHERE id NOT IN (SELECT product_id FROM store_archived_products) AND seller_id=? AND id=?',[id,p.pid]):[],
-    query("SELECT amount FROM withdraw_requests WHERE user_id=? AND status='pending' LIMIT 1")
+    query("SELECT amount FROM withdraw_requests WHERE user_id=? AND status='pending' LIMIT 1"),
+    role==='seller'&&p.tab==='earnings'?query('SELECT p.title,se.buyer_amount,se.seller_amount,se.payout_status,se.created_at FROM seller_earnings se JOIN products p ON p.id=se.product_id WHERE se.seller_id=? ORDER BY se.created_at DESC LIMIT 30'):[]
   ])
   if(!me.referral_code){
     await rows("UPDATE users SET referral_code=? WHERE id=? AND COALESCE(referral_code,'')=''",[random().slice(0,10),id])
     me.referral_code=(await query('SELECT referral_code FROM users WHERE id=?'))[0].referral_code
   }
-  return {me,name,orders,wishlist,products,categories,withdrawals,wallet,refUsers,es,edit:edit||null,pending:pending?.amount||null,tab:p.tab||'',refCode:me.referral_code,refLink:origin()+'/register.php?ref='+encodeURIComponent(me.referral_code),refStats:{total:refUsers.length,earned:refUsers.reduce((a,r)=>a+Number(r.earned),0)},buyerFeePct:+s.vendor_buyer_fee_percent||10,commissionPct:+s.vendor_commission_percent||20}
+  return {me,name,sales,orders,wishlist,products,categories,withdrawals,wallet,refUsers,es,edit:edit||null,pending:pending?.amount||null,tab:p.tab||'',refCode:me.referral_code,refLink:origin()+'/register.php?ref='+encodeURIComponent(me.referral_code),refStats:{total:refUsers.length,earned:refUsers.reduce((a,r)=>a+Number(r.earned),0)},buyerFeePct:+s.vendor_buyer_fee_percent||10,commissionPct:+s.vendor_commission_percent||20}
 }

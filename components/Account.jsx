@@ -105,32 +105,80 @@ function Content({d,site,tab}){
     {o.download_token&&<a className="btn btn-primary" href={'/download.php?'+new URLSearchParams({token:o.download_token,ref:o.order_ref})}>Download</a>}
     {o.status==='rejected'&&<a href={'https://wa.me/'+site.wa+'?text='+encodeURIComponent('Order '+o.order_ref+' rejected')}>Support</a>}</div>)}</>
   if(tab==='edit'||tab==='sell')return <Listing d={d} csrf={csrf}/>
-  const summary=<Stats values={{'Total sales':es.total_sales,'Total earned':money(es.total_earned),'Available balance':money(es.unpaid_balance),'Paid out':money(es.paid_out)}}/>
+  const summary=<SellerStats d={d} earnings/>
   if(tab==='earnings')return <>{summary}<div className="ac-grid">
     <Form csrf={csrf} action="save_payout" title="Payout details" button="Save details"><Field label="UPI ID" name="payout_upi" defaultValue={me.payout_upi}/><Field name="payout_note" label="Bank details / note" defaultValue={me.payout_note}/></Form>
     {d.pending?<p className="ac-card">Withdrawal pending · {money(d.pending)}</p>:es.unpaid_balance>=50?<Form csrf={csrf} action="request_withdraw" title="Request withdrawal" button="Request withdrawal">
     <Field type="number" name="withdraw_amount" label="Amount (₹)" required min="50" max={Math.floor(es.unpaid_balance)} defaultValue={Math.floor(es.unpaid_balance)}/><Field name="withdraw_note" label="Note"/></Form>:<p className="ac-card">Minimum withdrawal ₹50</p>}</div>
     <h2>Withdrawal history</h2>{d.withdrawals.map((w,i)=><div key={i} className="ac-line"><b>{money(w.amount)}</b>{w.status} · {w.note} · {w.created_at}</div>)}</>
-  return <>{tab==='overview'&&summary}<div className="ac-line"><h2>My Products ({d.products.length})</h2><a className="btn btn-primary" href="?tab=sell">+ Add Product</a></div>
-    {d.products.map(p=><div className="ac-line" key={p.id}><b>{p.title}</b>{money(+p.seller_base_price||p.price)} · {p.approval_status} {p.reject_reason}
-    {p.status==='active'&&<a href={product(p)}>View</a>}<a className="btn btn-outline" href={'?tab=edit&pid='+p.id}>Edit</a>
-    <form method="post" action="/account-action.php"><input type="hidden" name="csrf_token" value={csrf}/><button className="btn btn-danger" name="delete_product" value={p.id}>Delete</button></form></div>)}</>
+return null
+}
+function SellerProducts({d,overview,csrf}){
+  const rows=overview?d.products.slice(0,5):d.products
+  const columns=overview?['Thumbnail','Title','Price','Status','Actions']:['#','Thumbnail','Title','Base Price','Buyer Pays','You Earn','Status','Actions']
+  return <section className="section-card">
+    {overview&&<div className="admin-topbar" style={{marginBottom:14}}><h3>📦 My Products</h3><a className="btn btn-primary btn-sm" href="?tab=sell">+ Add Product</a></div>}
+    {!rows.length?<p className="seller-empty">No products yet. <a href="?tab=sell">Add your first product →</a></p>:
+      <div className="table-wrap"><table><thead><tr>{columns.map(c=><th key={c}>{c}</th>)}</tr></thead>
+      <tbody>{rows.map((p,i)=>{
+        const price=+p.seller_base_price||+p.price
+        const live=p.approval_status==='approved'&&p.status==='active'
+        const status=live?'Live':p.approval_status==='approved'?'Inactive':p.approval_status==='pending'?'Pending':'Rejected'
+        return <tr key={p.id}>
+          {!overview&&<td>{i+1}</td>}
+          <td>{p.image?<img className="seller-thumb" src={fileURL(p.image)} loading="lazy" alt=""/>:'—'}</td>
+          <td><strong>{p.title}</strong>{status==='Rejected'&&<small style={{display:'block'}}>{p.reject_reason}</small>}</td>
+          <td>{money(price)}</td>
+          {!overview&&<><td>{money(p.price)}</td><td>{money(price*(1-d.commissionPct/100))}</td></>}
+          <td><span className={'badge '+(live?'badge-active':status==='Pending'?'seller-pending':'seller-off')}>{status}</span></td>
+          <td><div className="seller-actions"><a className="btn btn-sm btn-outline" href={'?tab=edit&pid='+p.id}>✏️ Edit</a>
+            {live&&<a className="btn btn-sm btn-outline" href={product(p)} target="_blank" rel="noopener">👁 View</a>}
+            {!overview&&<form method="post" action="/account-action.php"><input type="hidden" name="csrf_token" value={csrf}/><button className="btn btn-sm btn-danger" name="delete_product" value={p.id}>Delete</button></form>}
+          </div></td>
+        </tr>
+      })}</tbody></table></div>}
+    {overview&&d.products.length>5&&<p style={{textAlign:'center',marginTop:10}}><a href="?tab=listings">View all {d.products.length} products →</a></p>}
+  </section>
+}
+const balance=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
+function SellerStats({d,earnings=false}){
+  const values=[balance(d.es.unpaid_balance),balance(d.es.total_earned),d.es.total_sales,earnings?balance(d.es.paid_out):d.products.length]
+  return <div className="seller-stat-grid">{['Unpaid Balance','Total Earned','Total Sales',earnings?'Paid Out':'My Products'].map((name,i)=>
+    <div className="section-card" key={name}><div style={{color:['#34d399','#a78bfa'][i]}}>{values[i]}</div><div>{name}</div></div>)}</div>
+}
+function Sales({items}){
+  return <section className="section-card"><h3>Recent Sales</h3>{items.length?<div className="table-wrap"><table><thead><tr>{['Product','Buyer Paid','You Earned','Payout','Date'].map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>
+    {items.map((s,i)=><tr key={i}><td>{s.title}</td><td>{balance(s.buyer_amount)}</td><td style={{color:'#34d399'}}>{balance(s.seller_amount)}</td><td>{s.payout_status}</td><td>{s.created_at}</td></tr>)}
+  </tbody></table></div>:<p>No sales yet.</p>}</section>
 }
 export default function Account({site,data:d,view}){
-  const seller=site.role==='seller'&&view==='dashboard'
-  const tabs=seller?{overview:'Overview',listings:'My Products',earnings:'Earnings'}:{orders:'My Orders',wishlist:'My Wishlist'}
-  tabs.referral='Referral'
-  tabs.account='Account'
   const [open,set]=useState(false)
-  const tab=Object.hasOwn(tabs,d.tab)||(seller&&['sell','edit'].includes(d.tab))?d.tab:Object.keys(tabs)[0]
-  const links=Object.entries(tabs).map(([key,name])=><a href={'/dashboard.php?tab='+key} key={key} className={(seller?'':'db-tab ')+(tab===key?'active':'')}>{name}</a>)
-  const content=<Content site={site} d={d} tab={tab}/>
-  if(!seller)return <Buyer d={d} tabs={tabs} tab={tab}>{content}</Buyer>
-  return <div className="admin-layout"><Head><title>Seller Dashboard — {site.site}</title>
-    {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/account.css'].map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
-    <div className="admin-mobile-bar"><button className="admin-hamburger" aria-expanded={open} aria-label="Menu" onClick={()=>set(!open)}>☰</button><a href="/" className="logo">⚡ {site.site}</a></div>
+  if(site.role!=='seller'||view!=='dashboard'){
+    const tabs={orders:'My Orders',wishlist:'My Wishlist',referral:'Referral',account:'Account'}
+    const tab=Object.hasOwn(tabs,d.tab)?d.tab:'orders'
+    return <Buyer d={d} tabs={tabs} tab={tab}><Content site={site} d={d} tab={tab}/></Buyer>
+  }
+  const tabs={overview:'📊 Overview',listings:'📦 My Products',earnings:'💰 Earnings',referral:'🤝 Referral',account:'👤 Account'}
+  const titles={...tabs,overview:'👋 Welcome, '+d.name+'!',sell:tabs.listings,edit:'✏️ Edit Product',earnings:'💰 Earnings & Payouts',referral:'🤝 Referral Program',account:'👤 Account Settings'}
+  const tab=Object.hasOwn(titles,d.tab)?d.tab:'overview'
+  const active=['sell','edit'].includes(tab)?'listings':tab
+  return <div className="admin-layout seller-panel"><Head><title>Seller Dashboard — {site.site}</title>
+    {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/account.css','/seller.css'].map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
+    <div className="admin-mobile-bar"><a href="/" className="logo">⚡ {site.site}</a><button className="admin-hamburger" aria-expanded={open} aria-label="Menu" onClick={()=>set(!open)}>☰</button></div>
     {open&&<div className="admin-sidebar-overlay open" onClick={()=>set(false)}/>}
-    <aside id="sellerSidebar" className={'admin-sidebar'+(open?' open ac-open':'')}><button className="ac-menu btn" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/">⚡ {site.site}</a><div className="panel-label">Seller Dashboard</div><nav className="sidebar-nav">{links}<a href="/">View Store</a><a href="/logout.php">Logout</a></nav></aside>
-    <main className="admin-main"><div className="admin-topbar"><h1>{tabs[tab]||'My Products'}</h1>{d.name}</div>{site.messages.map((m,i)=><p key={i} role="status">{m}</p>)}{content}</main>
+    <aside id="sellerSidebar" className={'admin-sidebar'+(open?' open ac-open':'')}><button className="ac-menu btn" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/">⚡ {site.site}</a>
+      <div className="panel-label">Seller dashboard</div><nav className="sidebar-nav">{Object.entries(tabs).map(([k,name])=><a href={'?tab='+k} key={k} className={active===k?'active':''}>{name}</a>)}</nav>
+      <div className="seller-footer"><a href="/" target="_blank" rel="noopener">🌐 View Store</a><a href="/logout.php">🚪 Logout</a></div>
+    </aside>
+    <main className="admin-main">{site.messages.map((m,i)=><p key={i} className="alert" role="status">{m}</p>)}
+      <div className="admin-topbar"><h1>{titles[tab]}</h1>
+        {['overview','listings'].includes(tab)&&<a href="?tab=sell" className="btn btn-primary btn-sm">+ Add New Product</a>}
+        {['sell','edit'].includes(tab)&&<a href="?tab=listings" className="btn btn-outline btn-sm">← My Products</a>}
+      </div>
+      {tab==='overview'&&<SellerStats d={d}/>}
+      {['overview','listings'].includes(tab)?<SellerProducts d={d} overview={tab==='overview'} csrf={site.csrf}/>:<Content site={site} d={d} tab={tab}/>}
+      {tab==='earnings'&&<Sales items={d.sales||[]}/>}
+    </main>
   </div>
 }
+
