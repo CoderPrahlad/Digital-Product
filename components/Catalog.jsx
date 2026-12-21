@@ -1,3 +1,4 @@
+import {getImageProps} from 'next/image'
 import {useContext,useEffect,useState} from 'react'
 import {Rate,safeURL} from './Shell'
 export const imageURL=file=>/^https:\/\//i.test(file)?file:'/uploads/products/'+encodeURIComponent(file)
@@ -52,10 +53,13 @@ export function Features({p,limit}){
 }
 function Thumbnail({p,preview}){
   const [failed,setFailed]=useState([])
-  const src=[preview,p.image&&imageURL(p.image)].find(url=>url&&!failed.includes(url))
+  const original=p.image&&imageURL(p.image)
+  const local=original?.startsWith('/uploads/products/')&&!/\.gif$/i.test(original)
+  const optimized=local?getImageProps({src:original,alt:p.title,width:420,height:260}).props:null
+  const src=[preview,optimized?.src,original].find(url=>url&&!failed.includes(url))
   return (
     <div className="card-img-wrap"><span className="card-badge">⚡ Instant</span>
-      {src?<img src={src} referrerPolicy="no-referrer" onError={()=>setFailed(previous=>[...previous,src])} alt={p.title} loading="lazy"/>:<div style={{width:'100%',display:'grid',placeItems:'center',background:'linear-gradient(135deg,var(--bg2),var(--bg-card2))',fontSize:48}}>💻</div>}
+      {src?<img src={src} srcSet={src===optimized?.src?optimized?.srcSet:undefined} decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(previous=>[...previous,src])} alt={p.title} loading="lazy"/>:<div style={{width:'100%',display:'grid',placeItems:'center',background:'linear-gradient(135deg,var(--bg2),var(--bg-card2))',fontSize:48}}>💻</div>}
     </div>
 
   )

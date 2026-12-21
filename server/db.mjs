@@ -18,7 +18,7 @@ function connect(){
     if (values[key] === undefined) throw new Error('Missing ' + key)
   }
   return mysql.createPool({host:values.DB_HOST,database:values.DB_NAME,user:values.DB_USER,
-    password:values.DB_PASS,port:Number(process.env.DB_PORT||3306),ssl:process.env.DB_SSL==='true'?{rejectUnauthorized:true,...(process.env.DB_CA?{ca:process.env.DB_CA.replaceAll('\\n','\n')}:{})}:undefined,connectionLimit:5,dateStrings:true,charset:'utf8mb4',decimalNumbers:true})
+    password:values.DB_PASS,port:Number(process.env.DB_PORT||3306),ssl:process.env.DB_SSL==='true'?{rejectUnauthorized:true,...(process.env.DB_CA?{ca:process.env.DB_CA.replaceAll('\\n','\n')}:{})}:undefined,enableKeepAlive:true,keepAliveInitialDelay:10000,connectionLimit:5,dateStrings:true,charset:'utf8mb4',decimalNumbers:true})
 }
 export async function rows(sql,args=[]){
   const pool=globalThis.storePool??=connect()

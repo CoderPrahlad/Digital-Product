@@ -27,21 +27,33 @@ export async function identity(req,admin=false){
   const query=admin?'SELECT a.id,a.username FROM admins a JOIN store_sessions s ON s.admin_id=a.id':'SELECT u.id,u.name,u.role FROM users u JOIN store_sessions s ON s.user_id=u.id'
   return (await rows(query+' WHERE s.token=? AND s.expires>UTC_TIMESTAMP()',[digest(token)]))[0]||null
 }
+// Expiry is checked on every read. Sweep old rows periodically per worker.
+const lastSweep=new Map()
+async function sweep(table,sql){
+  const now=Date.now()
+  if(now-(lastSweep.get(table)||0)<60000)return
+  lastSweep.set(table,now)
+  try{await rows(sql)}catch{console.error('Cleanup failed',table)}
+}
 export async function session(req,res,id,admin=false){
   const key=admin?'staff_session':'store_session'
   if(req.cookies[key])await rows('DELETE FROM store_sessions WHERE token=?',[digest(req.cookies[key])])
   if(!id)return cookie(res,key,'',0)
   const token=random()
-  await rows('DELETE FROM store_sessions WHERE expires<=UTC_TIMESTAMP() LIMIT 100')
-  await rows('INSERT INTO store_sessions(token,user_id,admin_id,expires) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 8 HOUR))',[digest(token),admin?null:id,admin?id:null])
+  await Promise.all([
+    sweep('sessions','DELETE FROM store_sessions WHERE expires<=UTC_TIMESTAMP() LIMIT 100'),
+    rows('INSERT INTO store_sessions(token,user_id,admin_id,expires) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 8 HOUR))',[digest(token),admin?null:id,admin?id:null])
+  ])
   cookie(res,key,token)
   cookie(res,'store_csrf',random())
 }
 export async function limited(req,scope,max=8){
   const ip=process.env.VERCEL?req.headers['x-real-ip']:req.socket.remoteAddress
   const key=digest(scope+'|'+ip)
-  await rows('DELETE FROM rate_limit_attempts WHERE attempted_at<NOW()-INTERVAL 2 DAY LIMIT 50')
-  await rows('INSERT INTO rate_limit_attempts(identifier,attempted_at) VALUES(?,NOW())',[key])
+  await Promise.all([
+    sweep('attempts','DELETE FROM rate_limit_attempts WHERE attempted_at<NOW()-INTERVAL 2 DAY LIMIT 50'),
+    rows('INSERT INTO rate_limit_attempts(identifier,attempted_at) VALUES(?,NOW())',[key])
+  ])
   const [r]=await rows('SELECT COUNT(*) n FROM rate_limit_attempts WHERE identifier=? AND attempted_at>NOW()-INTERVAL 15 MINUTE',[key])
   return r.n>max
 }

@@ -20,7 +20,10 @@ export async function getServerSideProps({req,res,params,query}){
   if(!Object.hasOwn(titles,view))return {notFound:true}
   const slug=text(query.slug)
   const account=['dashboard','wishlist'].includes(view)
-  const site=await context(req,res,{account:account?'1':'',tab:account?(view==='wishlist'?'wishlist':text(query.tab)):'',pid:account?text(query.pid):'',ref:view==='register'?text(query.ref):'',slug:view==='product'?slug:''})
+  const [site,listing]=await Promise.all([
+    context(req,res,{account:account?'1':'',tab:account?(view==='wishlist'?'wishlist':text(query.tab)):'',pid:account?text(query.pid):'',ref:view==='register'?text(query.ref):'',slug:view==='product'?slug:''}),
+    view==='home'?catalog({cat:query.cat},'home'):view==='search'?catalog(query,'search'):view==='demo'?demos():null
+  ])
   if(site.maintenance){
     res.statusCode=503
     return {props:{view,site,data:null,title:'Under Maintenance'}}
@@ -56,9 +59,7 @@ export async function getServerSideProps({req,res,params,query}){
     if(!site.role)return {redirect:{destination:'/login.php?next='+view+'.php',permanent:false}}
     data=site.account
     delete site.account
-  }else if(view==='home')data=await catalog({cat:query.cat},'home')
-  else if(view==='search')data=await catalog(query,'search')
-  else if(view==='demo')data=await demos()
+  }else if(listing)data=listing
   else if(view==='product'){
     data=await detail(slug,uid)
     if(!data)return {notFound:true}

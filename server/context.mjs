@@ -3,12 +3,14 @@ import {cookie,csrf,identity,origin,digest,random} from './session.mjs'
 import {staffData} from './staff.mjs'
 export async function settings(){
   const keys=['site_name','maintenance_mode','logo_url','whatsapp_number','tg_channel_url','yt_channel_url','ga4_id','owner_tg_username','owner_tg_url','vendor_buyer_fee_percent','vendor_commission_percent','max_downloads','google_client_id','google_client_secret']
-  const list=await rows('SELECT key_name,key_value FROM settings WHERE key_name IN ('+keys.map(()=>'?').join(',')+')',keys)
-  return Object.fromEntries(keys.map(k=>[k,list.find(r=>r.key_name===k)?.key_value||process.env[k.toUpperCase()]||'']))
+  const list=await rows('SELECT key_name,key_value FROM settings WHERE key_name IN ('+keys.map(()=>'?').join(',')+") UNION ALL SELECT '_crypto',EXISTS(SELECT 1 FROM payment_gateways WHERE enabled=1 AND type='crypto')",keys)
+  const result=Object.fromEntries(keys.map(k=>[k,list.find(r=>r.key_name===k)?.key_value||process.env[k.toUpperCase()]||'']))
+  result.crypto=!!process.env.USDT_TRC20_ADDRESS||Number(list.find(r=>r.key_name==='_crypto')?.key_value)===1
+  return result
 }
 export async function context(req,res,p={}){
   res.setHeader('Cache-Control','private, no-store')
-  const [s,admin]=await Promise.all([settings(),identity(req,true)])
+  const [s,admin,user]=await Promise.all([settings(),identity(req,true),p.api||p.staff?null:identity(req)])
   const data={site:s.site_name||'Digital Product',maintenance:!admin&&s.maintenance_mode==='1'}
   if(p.api)return data
   const messages=req.cookies.notice?[req.cookies.notice]:[]
@@ -16,7 +18,6 @@ export async function context(req,res,p={}){
   Object.assign(data,{csrf:csrf(req,res),messages})
   if(p.staff)return {...data,admin:!!admin,setup:false,...(admin?await staffData(p,s):{})}
   if(data.maintenance)return data
-  const user=await identity(req)
   if(p.slug){
     const key='view_'+digest(p.slug).slice(0,16)
     if(!req.cookies[key]){
@@ -24,7 +25,7 @@ export async function context(req,res,p={}){
       cookie(res,key,'1')
     }
   }
-  Object.assign(data,{uid:user?.id||0,role:user?.role||null,ref:p.ref||'',logo:s.logo_url,wa:s.whatsapp_number,telegram:s.tg_channel_url,youtube:s.yt_channel_url,analytics:s.ga4_id,owner:s.owner_tg_username,ownerUrl:s.owner_tg_url,crypto:!!(process.env.USDT_TRC20_ADDRESS||(await rows("SELECT id FROM payment_gateways WHERE enabled=1 AND type='crypto' LIMIT 1")).length),google:!!(s.google_client_id&&s.google_client_secret)})
+  Object.assign(data,{uid:user?.id||0,role:user?.role||null,ref:p.ref||'',logo:s.logo_url,wa:s.whatsapp_number,telegram:s.tg_channel_url,youtube:s.yt_channel_url,analytics:s.ga4_id,owner:s.owner_tg_username,ownerUrl:s.owner_tg_url,crypto:s.crypto,google:!!(s.google_client_id&&s.google_client_secret)})
   if(p.account&&user)data.account=await account(user,p,s)
   return data
 }
