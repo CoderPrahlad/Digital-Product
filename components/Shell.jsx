@@ -79,17 +79,16 @@ export default function Shell({site:s,view,children,q,title}){
     try{sessionStorage.ds_currency_mode=usdt?'inr':'usdt'}catch{}
   }
   const account=view==='dashboard'||view==='wishlist'
+  const listing=['home','demo','search'].includes(view)
+  const styles=process.env.STORE_BASE_CSS
+    ?[process.env.STORE_BASE_CSS,listing&&process.env.STORE_LIST_CSS,view==='product'&&process.env.STORE_CARD_CSS]
+    :['/assets/css/style.css','/newsletter.css','/react.css',listing&&'/assets/css/storefront.css',
+      ...(listing||view==='product'?['/assets/css/store-cards.css','/assets/css/store-light.css']:[])]
   const actions=[['yt',s.youtube,'YouTube'],['tg',s.telegram,'Telegram'],['demo','/demo.php','DEMO'],['wa','https://wa.me/'+s.wa,'WhatsApp']]
   return <Rate.Provider value={usdt?rate:null}>
     <Head>
-    <link rel="stylesheet" href="/assets/css/style.css"/>
-    <link rel="stylesheet" href="/newsletter.css"/>
-    <link rel="stylesheet" href="/react.css"/>
-    <title>{title+' — '+s.site}</title>
-      {['home','demo','search'].includes(view)&&<link rel="stylesheet" href="/assets/css/storefront.css"/>}
-      {['home','demo','search','product'].includes(view)&&<>
-        <link rel="stylesheet" href="/assets/css/store-cards.css"/><link rel="stylesheet" href="/assets/css/store-light.css"/>
-      </>}
+      {styles.filter(Boolean).map(href=><link key={href} rel="stylesheet" href={href}/>)}
+      <title>{title+' — '+s.site}</title>
       {view==='demo'&&<link rel="stylesheet" href="/assets/css/demo.css"/>}
       {view==='product'&&<link rel="stylesheet" href="/detail.css"/>}
     </Head>

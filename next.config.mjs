@@ -1,5 +1,11 @@
+import {buildStyles} from './server/styles.mjs'
 const actions=['account-action','staff-login','staff-category','staff-demo','staff-product','logout','download','unsubscribe','sitemap','admin/dashboard_chart','admin/download_file','admin/logout','admin/manage','auth/google_callback','pay/watchpays_webhook']
-export default {
+export default phase=>({
+  env:phase==='phase-production-build'?buildStyles():{},
+  async headers(){
+    return [{source:'/store-static/:name.woff2',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]},
+      {source:'/store-static/:name.css',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]}]
+  },
   outputFileTracingExcludes:{'/*':['./backend/**']},
   poweredByHeader:false,devIndicators:false,
   serverExternalPackages:['@node-rs/argon2','formidable'],
@@ -12,4 +18,4 @@ export default {
       ...['/admin','/admin/index.php'].map(source=>({source,destination:'/admin/dashboard.php'}))
     ],afterFiles:[],fallback:[]}
   }
-}
+})

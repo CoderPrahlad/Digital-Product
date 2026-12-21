@@ -9,3 +9,4 @@ backend/uploads/
 backend/vendor/
 *.log
 .vercel/
+public/store-static/
