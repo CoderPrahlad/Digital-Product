@@ -1,6 +1,6 @@
 import {manage} from '../../../server/management.mjs'
 import {rows} from '../../../server/db.mjs'
-import {identity,validPost,session,redirect,limited,origin,random} from '../../../server/session.mjs'
+import {identity,validOrigin,validPost,session,redirect,limited,origin,random} from '../../../server/session.mjs'
 import {auth,google,emailOK} from '../../../server/auth.mjs'
 import {chart,staffAction} from '../../../server/staff.mjs'
 import {customer} from '../../../server/customer.mjs'
@@ -49,7 +49,7 @@ async function handle(req,res){
   }
   if(req.method!=='POST')return res.status(405).end()
   if(a==='pay-watchpays_webhook')return res.status(202).json({status:'manual verification required'})
-  if(req.headers.origin!==origin())return res.status(403).end()
+  if(!validOrigin(req))return res.status(403).end()
   return parse(req,async(b,files)=>{
     if(a==='newsletter_subscribe'){
       if(!emailOK(b.email)||await limited(req,a))return res.json({ok:false,msg:'Check email or try again later.'})

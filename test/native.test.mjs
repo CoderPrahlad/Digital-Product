@@ -1,4 +1,4 @@
-﻿import test from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
 import {price} from '../server/commerce.mjs'
 import {validPost} from '../server/session.mjs'
@@ -13,15 +13,24 @@ test('checkout enforces coupon eligibility and minimum price',()=>{
   for(const patch of [{expired:true},{active:0},{used_count:1},{min_order:151}])assert.throws(()=>price(150,{...c,...patch}))
 })
 test('form actions require a matching origin and CSRF token',()=>{
-  const req={method:'POST',cookies:{store_csrf:'ok'},headers:{origin:'http://localhost:3000'}}
+  const req={method:'POST',cookies:{store_csrf:'ok'},headers:{origin:'http://localhost:3000',host:'localhost:3000'}}
+  const alias=process.env.STORE_ALIAS_ORIGIN
   const old=process.env.STORE_URL
   process.env.STORE_URL=req.headers.origin
   try{
     assert.ok(validPost(req,{csrf_token:'ok'}))
     assert.ok(!validPost(req,{csrf_token:'wrong'}))
+    process.env.STORE_ALIAS_ORIGIN='https://alias.example.com'
+    req.headers.origin=process.env.STORE_ALIAS_ORIGIN
+    assert.ok(!validPost(req,{csrf_token:'ok'}))
+    req.headers.host='alias.example.com'
+    assert.ok(validPost(req,{csrf_token:'ok'}))
+    assert.ok(!validPost(req,{csrf_token:'wrong'}))
+    req.headers.host='example.invalid'
     req.headers.origin='https://example.invalid'
     assert.ok(!validPost(req,{csrf_token:'ok'}))
-  }finally{if(old===undefined)delete process.env.STORE_URL;else process.env.STORE_URL=old}
+  }finally{if(alias===undefined)delete process.env.STORE_ALIAS_ORIGIN;else process.env.STORE_ALIAS_ORIGIN=alias
+    if(old===undefined)delete process.env.STORE_URL;else process.env.STORE_URL=old}
 })
 test('supports existing Argon2id and PHP bcrypt accounts',async()=>{
   for(const encoded of [await hash('sample password'),(await bcrypt.hash('sample password',5)).replace('$2b$','$2y$')]){

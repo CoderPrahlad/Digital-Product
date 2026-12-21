@@ -13,8 +13,13 @@ export function csrf(req,res){
   cookie(res,'store_csrf',value)
   return value
 }
+export function validOrigin(req){
+  const source=req.headers.origin
+  if(!source||!(source===origin()||source===process.env.STORE_ALIAS_ORIGIN))return false
+  return new URL(source).host===req.headers.host
+}
 export function validPost(req,body){
-  return req.method==='POST'&&!!req.cookies.store_csrf&&body.csrf_token===req.cookies.store_csrf&&req.headers.origin===origin()
+  return req.method==='POST'&&!!req.cookies.store_csrf&&body.csrf_token===req.cookies.store_csrf&&validOrigin(req)
 }
 export async function identity(req,admin=false){
   const token=req.cookies[admin?'staff_session':'store_session']
