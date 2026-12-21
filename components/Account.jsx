@@ -1,3 +1,4 @@
+import {SellerReferral,SellerAccount,SellerEarnings} from './SellerPanels'
 import Head from 'next/head'
 import {submitListing} from './sellerUpload'
 import {useRef,useState} from 'react'
@@ -98,8 +99,13 @@ function Empty({wishlist=false}){
   </div>
 }
 function Content({d,site,tab}){
-  const {me,es}=d,{csrf}=site
+  const {me}=d,{csrf}=site
   const [copied,copy]=useState(false)
+  if(site.role==='seller'){
+    if(tab==='account')return <SellerAccount d={d} site={site}/>
+    if(tab==='referral')return <SellerReferral d={d} site={site}/>
+    if(tab==='earnings')return <SellerEarnings d={d} site={site}/>
+  }
   if(tab==='wishlist')return <Wishlist csrf={csrf} items={d.wishlist}/>
   if(tab==='account')return <div className="ac-grid">
     <Form csrf={csrf} action="update_account" title="Account details" button="Update details">
@@ -156,15 +162,15 @@ function SellerProducts({d,overview,csrf}){
   </section>
 }
 const balance=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
-function SellerStats({d,earnings=false}){
-  const values=[balance(d.es.unpaid_balance),balance(d.es.total_earned),d.es.total_sales,earnings?balance(d.es.paid_out):d.products.length]
-  return <div className="seller-stat-grid">{['Unpaid Balance','Total Earned','Total Sales',earnings?'Paid Out':'My Products'].map((name,i)=>
+function SellerStats({d}){
+  const values=[balance(d.es.unpaid_balance),balance(d.es.total_earned),d.es.total_sales,d.products.length]
+  return <div className="seller-stat-grid">{['Unpaid Balance','Total Earned','Total Sales','My Products'].map((name,i)=>
     <div className="section-card" key={name}><div style={{color:['#34d399','#a78bfa'][i]}}>{values[i]}</div><div>{name}</div></div>)}</div>
 }
 function Sales({items}){
-  return <section className="section-card"><h3>Recent Sales</h3>{items.length?<div className="table-wrap"><table><thead><tr>{['Product','Buyer Paid','You Earned','Payout','Date'].map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>
+  return <section className="section-card"><h3>&#128202; Sales Ledger</h3>{items.length?<div className="table-wrap"><table><thead><tr>{['Product','Buyer Paid','You Earned','Payout','Date'].map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>
     {items.map((s,i)=><tr key={i}><td>{s.title}</td><td>{balance(s.buyer_amount)}</td><td style={{color:'#34d399'}}>{balance(s.seller_amount)}</td><td>{s.payout_status}</td><td>{s.created_at}</td></tr>)}
-  </tbody></table></div>:<p>No sales yet.</p>}</section>
+  </tbody></table></div>:<p className="seller-empty">No sales yet.</p>}</section>
 }
 export default function Account({site,data:d,view}){
   const [open,set]=useState(false)
