@@ -48,13 +48,17 @@ export default function Admin({site,section}){
       {site.setup&&<div className="form-group"><label htmlFor="password2">Confirm Password</label><input type="password" id="password2" name="password2" required className="form-control"/></div>}
       <button className="btn btn-primary btn-block" style={{padding:13}}>{site.setup?'Create Admin Account':'Login to Admin'}</button>
     </form><p style={{textAlign:'center',marginTop:14}}><a href="/" style={{color:'var(--muted)',fontSize:13}}>&larr; Back to Site</a></p></div></>
+  const navIcons=[...icons.slice(0,8),
+    <svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM9 15l6-6M9 9h.2M15 15h.2"/></svg>,
+    <svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5H5a2 2 0 0 0 0 4h16v11H5a2 2 0 0 1-2-2V7M21 12h-5a2 2 0 0 0 0 4h5"/></svg>,
+    icons[8],icons[9]]
   const groups={1:'Catalog',5:'Commerce',8:'Management'}
   return <div className="admin-layout">{head}<div className="admin-mobile-bar"><a href="/admin/dashboard.php" className="logo">⚡ {site.site}</a><button className="admin-hamburger" aria-expanded={open} aria-label="Menu" onClick={()=>set(!open)}>☰</button></div>
     {open&&<div className="admin-sidebar-overlay open" onClick={()=>set(false)}/>}
     <aside id="adminSidebar" className={'admin-sidebar'+(open?' open ac-open':'')}>
     <button className="btn ac-menu" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/admin/dashboard.php">⚡ {site.site}</a>
-    <div className="panel-label">Overview</div><nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Analytics','Settings'].map((name,i)=><Fragment key={name}>
-    {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={'/admin/'+name.toLowerCase()+'.php'}>{icons[i]}<span>{name}</span></a>
+    <div className="panel-label">Overview</div><nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Coupons','Payouts','Analytics','Settings'].map((name,i)=><Fragment key={name}>
+    {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={'/admin/'+name.toLowerCase()+'.php'}>{navIcons[i]}<span>{name}</span></a>
     </Fragment>)}</nav>
     <div style={{marginTop:'auto',paddingTop:20,borderTop:'1px solid var(--border)',position:'sticky',bottom:0,background:'var(--bg2)',paddingBottom:8}}>
       <a href="/" target="_blank" rel="noopener" style={{display:'block',padding:'8px 12px',color:'var(--muted)',fontSize:13}}>{icons[10]}<span>View Site</span></a>
