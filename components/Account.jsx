@@ -126,13 +126,7 @@ function Content({d,site,tab}){
     {o.download_token&&<a className="btn btn-primary" href={'/download.php?'+new URLSearchParams({token:o.download_token,ref:o.order_ref})}>Download</a>}
     {o.status==='rejected'&&<a href={'https://wa.me/'+site.wa+'?text='+encodeURIComponent('Order '+o.order_ref+' rejected')}>Support</a>}</div>)}</>
   if(tab==='edit'||tab==='sell')return <Listing d={d} csrf={csrf}/>
-  const summary=<SellerStats d={d} earnings/>
-  if(tab==='earnings')return <>{summary}<div className="ac-grid">
-    <Form csrf={csrf} action="save_payout" title="Payout details" button="Save details"><Field label="UPI ID" name="payout_upi" defaultValue={me.payout_upi}/><Field name="payout_note" label="Bank details / note" defaultValue={me.payout_note}/></Form>
-    {d.pending?<p className="ac-card">Withdrawal pending · {money(d.pending)}</p>:es.unpaid_balance>=50?<Form csrf={csrf} action="request_withdraw" title="Request withdrawal" button="Request withdrawal">
-    <Field type="number" name="withdraw_amount" label="Amount (₹)" required min="50" max={Math.floor(es.unpaid_balance)} defaultValue={Math.floor(es.unpaid_balance)}/><Field name="withdraw_note" label="Note"/></Form>:<p className="ac-card">Minimum withdrawal ₹50</p>}</div>
-    <h2>Withdrawal history</h2>{d.withdrawals.map((w,i)=><div key={i} className="ac-line"><b>{money(w.amount)}</b>{w.status} · {w.note} · {w.created_at}</div>)}</>
-return null
+  return null
 }
 function SellerProducts({d,overview,csrf}){
   const rows=overview?d.products.slice(0,5):d.products
