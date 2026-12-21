@@ -68,6 +68,21 @@ export function Orders({site,token,Actions}){
     })}</tbody></table></div><Pager site={site}/></>
 }
 
+function PaymentProof({file}){
+  const [open,setOpen]=useState(false)
+  const [failed,setFailed]=useState(false)
+  return <div style={{marginTop:16}}>
+    <p>Payment Proof:</p>
+    <button type="button" className="btn btn-sm btn-outline" aria-expanded={open} aria-controls="order-proof" onClick={()=>{setFailed(false);setOpen(!open)}}>
+      {open?'Hide Screenshot':'View Screenshot'}
+    </button>
+    <div id="order-proof" hidden={!open} style={{marginTop:12}}>
+      {open&&(failed?<p role="alert">Could not load the screenshot. Close and reopen to retry.</p>:
+        <img src={'/uploads/proofs/'+encodeURIComponent(file)} alt="Payment screenshot" onError={()=>setFailed(true)}
+          style={{display:'block',maxWidth:'100%',height:'auto',borderRadius:10,margin:'auto'}}/>)}
+    </div>
+  </div>
+}
 function OrderDetails({site,token}){
   const o=site.order
   const back=<a className="btn btn-outline btn-sm" href="/admin/orders.php">← Back to Orders</a>
@@ -101,7 +116,7 @@ function OrderDetails({site,token}){
     <div className="s2col order-detail">
       <section className="section-card"><h3>Order Details</h3>
         <dl>{fields.map(([key,val])=><div className="order-field" key={key}><dt>{key}</dt><dd>{val||'—'}</dd></div>)}</dl>
-        {o.payment_proof&&<div style={{marginTop:16}}><p>Payment Proof:</p><a className="btn btn-sm btn-outline" target="_blank" rel="noreferrer" href={'/uploads/proofs/'+encodeURIComponent(o.payment_proof)}>View Screenshot</a></div>}
+        {o.payment_proof&&<PaymentProof key={o.id} file={o.payment_proof}/>}
       </section>
       <section className="section-card order-controls"><h3>Actions</h3>
         {paid?<><div className="alert alert-success">Payment verified. {o.status==='delivered'||+o.email_sent?'File delivered.':'Delivery email not confirmed.'}</div>
