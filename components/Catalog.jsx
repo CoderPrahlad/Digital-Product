@@ -137,7 +137,7 @@ export function Demos({site,data}){
         <Thumbnail p={p} preview={safeURL(p.preview)}/>
         <div className="card-body"><div className="demo-title"><svg viewBox="0 0 24 24"><path fill="white" fillRule="evenodd" d="M2 5 12 1 22 5V19L12 23 2 19ZM5 6 12 9 19 6 12 3.5ZM13 11V20L20 17V8Z"/></svg><div><h2>{p.title}</h2>{p.title} Demo</div></div>
           <ul className="card-features"><li>Premium Source Code</li><li>Bug Free &amp; Clean</li><li>Easy Installation</li></ul>
-          {p.links.map(l=><div className="demo-login" key={l.role}><strong>{l.role==='user'?'User':'Admin'} Demo</strong>
+          {p.links.map(l=><div className="demo-login" data-role={l.role} key={l.role}><strong>{l.role==='user'?'User':'Admin'} Demo</strong>
             {l.role==='user'&&!l.login&&!l.password&&<div>Register Yourself</div>}<a href={safeURL(l.url)} target="_blank" rel="noreferrer">{l.url}</a>
             {l.login&&<div>ID: {l.login}</div>}{l.password&&<div>Pass: {l.password}</div>}
           </div>)}

@@ -27,3 +27,22 @@
 }
 :root:not([data-theme="light"]) .demo-login strong,
 :root:not([data-theme="light"]) .demo-login a:hover {color:var(--label)}
+
+/* Share content-sized tracks across adjacent cards, including wrapped links. */
+.demo-grid .product-card.store-card:hover { transform:none; }
+@supports (grid-template-rows:subgrid) {
+  @media (min-width:621px) {
+    .demo-grid > .store-card,
+    .demo-grid > .store-card > .card-body {
+      display:grid;
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:subgrid;
+      row-gap:0;
+    }
+    .demo-grid > .store-card { grid-row:span 6; }
+    .demo-grid > .store-card > .card-body { grid-row:2 / -1; }
+    .demo-grid .demo-login[data-role="user"] { grid-row:3; }
+    .demo-grid .demo-login[data-role="admin"] { grid-row:4; }
+    .demo-grid .demo-actions { grid-row:5; margin-top:0; }
+  }
+}
