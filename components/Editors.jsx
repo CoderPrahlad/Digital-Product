@@ -41,7 +41,7 @@ function DemoEditor({site}){
     if(file)setRemove(false)
   }
   const roles={user:'User Demo',admin:'Admin Demo'}
-  const fields={user:{url:'Registration link'},admin:{url:'Admin login link',login:'Login ID',password:'Demo password',label:'Button text'}}
+  const fields={user:{url:'Registration or login link',login:'Login ID',password:'Demo password'},admin:{url:'Admin login link',login:'Login ID',password:'Demo password',label:'Button text'}}
   return <section className="demo-editor">
     <div className="de-heading"><div><div className="de-kicker">Storefront / Demos</div><h1>{manage?p?'Edit demo':'Manage demos':'Add new demo'}</h1></div>
       <div className="de-row">
@@ -85,10 +85,10 @@ function DemoEditor({site}){
         {Object.keys(roles).map(role=><section key={role} className="de-block"><div className="de-row"><h2>{roles[role]}</h2>
         {valid(demo[role]?.url)&&<a className="de-test" href={demo[role].url} target="_blank" rel="noopener noreferrer">Test saved link ↗</a>}</div>
         <div className="de-inputs">{Object.entries(fields[role]).map(([key,label])=><label className={['url','label'].includes(key)?'de-wide':''} key={key}>{label}
-        <input className="form-control" name={role+'['+key+']'} required={key==='url'&&!draft[role==='user'?'admin':'user']?.url?.trim()} type={key==='url'?'url':'text'} maxLength={key==='url'?2048:key==='label'?32:128}
+        <input className="form-control" name={role+'['+key+']'} required={key==='url'&&(!draft[role==='user'?'admin':'user']?.url?.trim()||(role==='user'&&!!(draft.user?.login||draft.user?.password)))} type={key==='url'?'url':'text'} maxLength={key==='url'?2048:key==='label'?32:128}
         placeholder={key==='label'?roles[role]:key==='url'?'https://example.com/':'Optional'} value={draft[role]?.[key]||''}
         onChange={e=>set({...draft,[role]:{...draft[role],[key]:e.target.value}})}/></label>)}</div>
-        {role==='admin'&&<p className="de-notice">These details are public. Use a limited demo account and never enter your store password.</p>}</section>)}
+        <p className="de-notice">Login ID and password are optional and visible to everyone. Use only a limited demo account.</p></section>)}
       </div>
       <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Demo preview</h2><span className="de-tag">{manage?'Editing':'Draft'}</span></div>
       <div className="de-cover"><span>&lt;/&gt;</span>{cover&&!bad&&<img key={cover} src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</div>

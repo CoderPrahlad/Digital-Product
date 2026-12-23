@@ -56,7 +56,7 @@ export async function demos(){
     let d
     try {d=JSON.parse(data.get('product_demo_'+p.id))}catch{return []}
     const links=['user','admin'].filter(k=>/^https?:\/\//i.test(d?.[k]?.url||'')).map(k=>({
-      role:k,url:d[k].url,label:d[k].label||'',login:k==='admin'?d[k].login||'':'',password:k==='admin'?d[k].password||'':''
+      role:k,url:d[k].url,label:d[k].label||'',login:(k==='admin'||d.user?.publicCredentials===true)?d[k].login||'':'',password:(k==='admin'||d.user?.publicCredentials===true)?d[k].password||'':''
     }))
     return links.length?[{id:p.id,title:d.display_name||p.title,image:d.thumbnail||p.image,preview:d.thumbnail?'':d.preview||'',links}]:[]
   })

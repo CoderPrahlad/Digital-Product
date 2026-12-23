@@ -90,12 +90,15 @@ export async function demo(req,res,b,files){
     const saved=!!(previous.user?.url||previous.admin?.url)
     if(saved!==(b.action==='edit'))return redirect(res,list,'Listing changed. Please reload.')
     if(!link(b['user[url]'])&&!link(b['admin[url]']))return redirect(res,list,'Enter an HTTPS demo link.')
+    const publicCredentials=!!(b['user[login]']||b['user[password]'])
+    if(publicCredentials&&!link(b['user[url]']))return redirect(res,list,'Enter an HTTPS user demo link.')
     const thumbnail=await upload(files.thumbnail?.[0],'products')||(b.remove_thumbnail?null:previous.thumbnail)||null
     const data={display_name:b.display_name||'',preview:link(b.preview),thumbnail}
     for(const role of ['user','admin']){
       data[role]={url:link(b[role+'[url]'])}
       for(const k of ['login','password','label'])data[role][k]=b[role+'['+k+']']||''
     }
+    data.user.publicCredentials=publicCredentials
     if(old){
       const result=await rows('UPDATE settings SET key_value=? WHERE key_name=? AND key_value=?',[JSON.stringify(data),key,old.key_value])
       if(!result.affectedRows)return redirect(res,list,'Listing changed. Please reload.')
