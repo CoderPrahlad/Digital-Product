@@ -45,5 +45,5 @@ test('buyer returns to shopping while explicit destinations and seller dashboard
   assert.equal(afterLogin('buyer','product.php?slug=sample'),'/product.php?slug=sample')
   assert.equal(afterLogin('buyer','checkout.php?product_id=1'),'/checkout.php?product_id=1')
   assert.equal(afterLogin('buyer','//example.org'),'/')
-  assert.equal(afterLogin('seller'),'/dashboard.php')
+  assert.equal(afterLogin('seller'),'/dashboard.php?tab=overview')
 })

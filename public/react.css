@@ -44,3 +44,36 @@
 .wa-popup-text{color:var(--muted2);font-size:13.5px;margin-bottom:22px;line-height:1.5}
 .wa-popup-actions{display:flex;gap:10px}
 .wa-popup-actions .btn{flex:1}
+
+.contact-panel{
+  position:relative;display:grid;grid-template-columns:36% minmax(0,1fr);
+  width:min(940px,calc(100% - 32px));margin:clamp(24px,6vw,80px) auto;
+  background:var(--bg-card);border:1px solid var(--border2);border-radius:22px;
+  overflow:hidden;box-shadow:0 20px 64px #0002
+}
+.contact-panel header,.contact-panel form{padding:clamp(22px,3vw,40px);min-width:0}
+.contact-panel header{
+  color:white;background:radial-gradient(circle at 100% 110%,#2563eb88,transparent 60%),linear-gradient(140deg,#392279,#101636);
+  display:flex;flex-direction:column;align-items:flex-start;gap:18px
+}
+.contact-panel h1{font:700 36px/1.1 'Space Grotesk',sans-serif;color:white;margin:0}
+.contact-panel header p{color:#dce3ff;line-height:1.65;margin:0}
+.contact-panel header a{color:#adffdb;border-bottom:1px solid #adffdb77;padding:4px 0;font-weight:600}
+.contact-panel fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;border:0;margin:0;padding:0;min-width:0}
+.contact-panel .form-group{margin:0}
+.contact-panel label{display:block;font-size:14px;font-weight:600;color:var(--text);margin:0}
+.contact-panel .form-control{margin-top:7px;width:100%;min-width:0}
+.contact-panel fieldset>label,.contact-panel button{grid-column:1/-1}
+.contact-panel button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px}
+.contact-panel button:disabled{cursor:wait}
+.contact-spinner{width:18px;height:18px;border-radius:50%;border:2px solid #ffffff66;border-top-color:white;animation:contact-spin .7s linear infinite}
+@keyframes contact-spin{to{transform:rotate(360deg)}}
+.contact-panel .contact-success,.contact-panel [role=alert]{margin:14px 0 0;padding:12px;border-radius:10px;color:var(--text);background:#10b98122;border:1px solid #10b98188}
+.contact-panel [role=alert]{background:#ef444422;border-color:#ef444488}
+@media(max-width:760px){
+  .contact-panel{grid-template-columns:100%}
+  .contact-panel header{gap:10px}
+  .contact-panel header svg{display:none}
+  .contact-panel h1{font-size:28px}
+}
+@media(max-width:520px){.contact-panel fieldset{grid-template-columns:100%;gap:14px}}

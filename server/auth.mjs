@@ -27,10 +27,13 @@ export function afterLogin(role,next){
 export async function auth(req,res,action,b){
   const admin=action==='staff-login',back=admin?'/admin/login.php':'/'+action+'.php'
   const email=(b.email||'').trim().toLowerCase(),pass=b.password
-  if(await limited(req,action))return redirect(res,back,'Too many requests. Try again in 15 minutes.')
+  const jsonContact=action==='contact'&&req.headers.accept==='application/json'
+  const fail=(message,status=400)=>jsonContact?res.status(status).json({error:message}):redirect(res,back,message)
+  if(await limited(req,action))return fail('Too many requests. Try again in 15 minutes.',429)
   if(action==='contact'){
-    if(b.website||!b.name?.trim()||!b.message?.trim()||(email&&!emailOK(email)))return redirect(res,back,'Check your contact details.')
+    if(b.website||!b.name?.trim()||!b.message?.trim()||(email&&!emailOK(email)))return fail('Check your contact details.')
     await transaction(async q=>q('INSERT INTO messages(id,name,email,phone,subject,message) VALUES(?,?,?,?,?,?)',[await nextId(q,'messages'),b.name,email,b.phone||'',b.subject||'',b.message]))
+    if(jsonContact)return res.status(201).json({sent:true})
     return redirect(res,back,'Message received.')
   }
   if(admin||action==='login'){
