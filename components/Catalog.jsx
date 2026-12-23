@@ -95,7 +95,7 @@ export function Search({data:{products,categories,f}}){
 export function Demos({site,data}){
   return <div className="demo-page"><Intro site={site.site} demo/>
     <div className="demo-grid">{data.map(p=>{
-      const img=safeURL(p.preview)||(p.image?imageURL(p.image):null)
+      const img=p.thumbnail||safeURL(p.preview)||(p.image?imageURL(p.image):null)
       return <article className="product-card store-card" key={p.id}>
         <div className="card-img-wrap"><span className="card-badge">⚡ Instant</span>
           {img?<img src={img} alt={p.title} referrerPolicy="no-referrer"/>:<div className="demo-phone"><b>&lt;/&gt;</b><span>{p.title}</span></div>}

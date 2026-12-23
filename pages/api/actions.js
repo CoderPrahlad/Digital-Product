@@ -48,14 +48,6 @@ export default async function actions(req,res){
     await signIn(res,a,true)
     return res.redirect(303,'/admin/dashboard.php')
   }
-  if(op==='staff-demo'&&await current(req,true)){
-    const id=Number(req.query.id)
-    if(!Number.isSafeInteger(id))return res.status(400).end()
-    const demo={display_name:b.display_name,preview:b.preview,user:{},admin:{}}
-    for(const role of ['user','admin'])for(const key of ['url','login','password','label'])demo[role][key]=b[role+'['+key+']']||''
-    await rows('INSERT INTO settings(key_name,key_value) VALUES (?,?) ON DUPLICATE KEY UPDATE key_value=VALUES(key_value)',['product_demo_'+id,JSON.stringify(demo)])
-    return res.redirect(303,'/admin/demos.php?id='+id)
-  }
   if(op==='staff-category'&&await current(req,true)){
     const name=String(b.name||'').trim()
     if(b.action==='add'&&name)await rows('INSERT INTO categories(name) VALUES (?)',[name])

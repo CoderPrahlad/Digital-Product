@@ -8,7 +8,7 @@ import Overview from '../../components/Overview'
 export async function getServerSideProps({req,res,query,params}){
   const section=params.section.replace(/\.php$/,'')
   if(!['login','dashboard','categories','products','demos','messages','orders','reviews','settings','analytics','users','newsletter','marketplace','payouts','gateways','coupons'].includes(section))return {notFound:true}
-  const site=await context(req,res,{staff:section,id:Number(query.id)||-1,edit:Number(query.edit)||0,mode:['year','alltime'].includes(query.mode)?query.mode:'month',
+  const site=await context(req,res,{staff:section,manage:query.view==='manage',id:Number(query.id)||-1,edit:Number(query.edit)||0,mode:['year','alltime'].includes(query.mode)?query.mode:'month',
     fm:+query.fm>=1&&+query.fm<=12?Math.trunc(query.fm):null,fy:+query.fy>=2000&&+query.fy<=2100?Math.trunc(query.fy):null})
   if(site.admin===(section==='login'))return {redirect:{destination:site.admin?'/admin/dashboard.php':'/admin/login.php',permanent:false}}
   return {props:{site,section}}

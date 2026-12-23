@@ -2,7 +2,7 @@ import {staffData} from './staff.mjs'
 import {rows} from './db.mjs'
 import {csrf,cookie,current,origin} from './session.mjs'
 export async function settings(){
-  return Object.fromEntries((await rows('SELECT key_name,key_value FROM settings')).map(r=>[r.key_name,r.key_value]))
+  return Object.fromEntries((await rows("SELECT key_name,key_value FROM settings WHERE key_name NOT LIKE 'demoThumb:%'")).map(r=>[r.key_name,r.key_value]))
 }
 export async function context(req,res,p={}){
   res.setHeader('Cache-Control','private, no-store')
