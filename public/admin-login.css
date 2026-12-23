@@ -1,0 +1,28 @@
+.staff-entry {
+  min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:36px 16px;
+  color:#f7f7ff;isolation:isolate;position:relative;
+  background:radial-gradient(ellipse at 36% 26%,#29195180,transparent 48%),radial-gradient(ellipse at 70% 70%,#12265d66,transparent 44%),#080912;
+}
+.staff-entry::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#ab9aff0b 1px,transparent 1px),linear-gradient(90deg,#ab9aff0b 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse,#000 25%,transparent 78%)}
+.se-wrap{width:min(100%,430px);min-width:0}
+.staff-entry svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.se-brand,.se-brand span,.se-wrap a,.staff-entry button,.se-input{display:flex;align-items:center;justify-content:center;gap:10px}
+.se-brand{font-size:17px;font-weight:800;letter-spacing:.04em;margin-bottom:24px;overflow-wrap:anywhere}
+.se-brand span{background:linear-gradient(135deg,#9664ff,#385af6);width:37px;height:37px;flex:none;box-shadow:0 4px 24px #7652ff55;border-radius:11px}
+.se-brand svg{width:24px;height:24px}
+.staff-entry form{background:linear-gradient(150deg,#1a192d,#10111f 60%);border:1px solid #373453;border-radius:22px;padding:clamp(22px,5vw,36px);box-shadow:0 22px 70px #0005,inset 0 1px #ffffff0c}
+.staff-entry h1{font-size:29px;letter-spacing:-.8px;line-height:1.25;margin:0;color:inherit}
+.staff-entry h1+p{color:#b2b2ce;font-size:14px;margin:6px 0 26px}
+.staff-entry label{display:block;font-size:13px;font-weight:600;margin:18px 0 7px;color:#e4e4f7}
+.se-input{background:#0b0c18;border:1px solid #383954;border-radius:11px;color:#a4a5c5;padding-left:14px}
+.se-input:focus-within{border-color:#9a81ff;box-shadow:0 0 0 3px #8c72ff26;color:#b5a4ff}
+.se-input input{flex:1;width:0;min-width:0;min-height:48px;color:white;font:inherit;font-size:15px;background:transparent;border:0;outline:none;padding:0 4px 0 0;border-radius:8px}
+.se-input input::placeholder{color:#888aa7}
+.se-input input:-webkit-autofill{-webkit-text-fill-color:white;box-shadow:0 0 0 100px #0b0c18 inset}
+.staff-entry button{border:0;cursor:pointer;background:transparent;color:inherit;min-height:46px;min-width:44px}
+.staff-entry button:hover,.se-wrap a:hover{color:white;filter:brightness(1.12)}
+.staff-entry .se-submit{width:100%;border-radius:11px;background:linear-gradient(105deg,#7841ed,#325dec);font:inherit;font-size:15px;font-weight:700;margin-top:26px;box-shadow:0 7px 22px #5237dc36}
+.se-wrap a{width:fit-content;margin:24px auto 0;font-size:14px;color:#b8b9d4}
+.se-wrap a svg{width:16px}
+@media(max-width:500px){.se-input input{font-size:16px}}
+.staff-entry{grid-template-columns:minmax(0,1fr)}

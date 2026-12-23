@@ -5,8 +5,8 @@ function DemoThumbnail({item}){
   const preview=item.demo.preview
   const sources=[item.demo.thumbnail&&image(item.demo.thumbnail),valid(preview)&&preview,item.image&&image(item.image)].filter(Boolean)
   const src=sources[index]
-  const style={width:128,height:80,borderRadius:10,background:'#19172d',border:'1px solid var(--de-edge)'}
-  if(!src)return <span style={{...style,display:'grid',placeItems:'center',color:'#b5a4ff',fontSize:13}}>No image</span>
+  const style={width:68,height:42,borderRadius:10,background:'#19172d',border:'1px solid var(--de-edge)'}
+  if(!src)return <span style={{...style,display:'grid',placeItems:'center',color:'#b5a4ff',fontSize:11}}>No image</span>
   return <a href={src} target="_blank" rel="noopener noreferrer">
     <img key={src} src={src} loading="lazy" decoding="async" referrerPolicy="no-referrer"
       alt={(item.demo.display_name||item.title)+' preview'} style={{...style,display:'block',objectFit:'contain'}}
@@ -42,7 +42,11 @@ function DemoEditor({site}){
   }
   const roles={user:'User Demo',admin:'Admin Demo'}
   const fields={user:{url:'Registration or login link',login:'Login ID',password:'Demo password'},admin:{url:'Admin login link',login:'Login ID',password:'Demo password',label:'Button text'}}
-  return <section className="demo-editor">
+  const [query,setQuery]=useState('')
+  const [open,setOpen]=useState(null)
+  const term=query.trim().toLowerCase()
+  const visible=manage&&!p?items.filter(i=>[i.title,i.demo.display_name].some(name=>name?.toLowerCase().includes(term))):[]
+  return <section className={manage&&!p?'demo-editor dm-manage':'demo-editor'}>
     <div className="de-heading"><div><div className="de-kicker">Storefront / Demos</div><h1>{manage?p?'Edit demo':'Manage demos':'Add new demo'}</h1></div>
       <div className="de-row">
         {(!manage||p)&&<a className="btn btn-primary" href={list}>Manage Demos</a>}
@@ -51,27 +55,37 @@ function DemoEditor({site}){
       </div>
     </div>
     {!items.length&&<div className="de-block">{manage?'No demos saved yet.':'All available listings already have demos. Open Manage Demos to edit them.'}</div>}
-    {manage&&!p&&<div className="de-fields">{items.map(i=><section className="de-block" key={i.id}>
-      <div className="de-row">
-        <div style={{display:'flex',alignItems:'center',gap:16,flexWrap:'wrap'}}>
-          <DemoThumbnail item={i}/>
-          <div><h2>{i.demo.display_name||i.title}</h2><p>{i.title} / {i.status}</p></div>
-        </div>
-        <form className="de-row" method="post" action={'/staff-demo.php?id='+i.id}
-          onSubmit={e=>{if(!confirm('Delete the demo for '+i.title+'? The product will remain.'))e.preventDefault()}}>
-          <input type="hidden" name="csrf_token" value={site.csrf}/>
-          <button type="button" className="btn btn-outline" onClick={()=>{select(i);set(i.demo);window.scrollTo(0,0)}}>Edit</button>
-          <button className="btn btn-outline" style={{color:'#fda4af'}} name="action" value="delete_demo">Delete</button>
-        </form>
+    {manage&&!p&&items.length>0&&<div className="dm-list">
+      <div className="dm-tools">
+        <input type="search" aria-label="Search demos" placeholder="Search by demo or product name" value={query} onChange={e=>setQuery(e.target.value)}/>
+        <span role="status">{visible.length} of {items.length} demos</span>
       </div>
-      <details style={{marginTop:16,overflowWrap:'anywhere'}}>
-        <summary style={{cursor:'pointer',color:'#b5a4ff'}}>View details</summary>
+      {!visible.length&&<div className="dm-empty">No matching demos. <button type="button" onClick={()=>setQuery('')}>Clear search</button></div>}
+      {visible.map(i=><section className="dm-item" key={i.id}>
+        <div className="dm-line">
+          <DemoThumbnail item={i}/>
+          <div className="dm-name">
+            <h2 title={i.demo.display_name||i.title}>{i.demo.display_name||i.title}</h2>
+            {i.demo.display_name&&i.demo.display_name!==i.title&&<small title={i.title}>{i.title}</small>}
+          </div>
+          <span className="dm-status" data-status={i.status}>{i.status}</span>
+          <div className="dm-actions">
+            <button type="button" aria-expanded={open===i.id} aria-controls={'details-'+i.id} onClick={()=>setOpen(open===i.id?null:i.id)}>{open===i.id?'Hide details':'View details'}</button>
+            <form className="dm-form" method="post" action={'/staff-demo.php?id='+i.id}
+          onSubmit={e=>{if(!confirm('Delete the demo for '+(i.demo.display_name||i.title)+'? The product will remain.'))e.preventDefault()}}>
+          <input type="hidden" name="csrf_token" value={site.csrf}/>
+          <button type="button" onClick={()=>{select(i);set(i.demo);window.scrollTo(0,0)}}>Edit</button>
+          <button className="dm-delete" name="action" value="delete_demo">Delete</button>
+        </form>
+          </div>
+        </div>
+        <div className="dm-details" id={'details-'+i.id} hidden={open!==i.id}>
         {i.demo.preview&&<p>Preview image URL: {i.demo.preview}</p>}
         {Object.keys(roles).map(role=>i.demo[role]?.url&&<div key={role}>
           <h3>{roles[role]}</h3>
           {Object.entries(fields[role]).map(([key,label])=>i.demo[role][key]&&<p key={key}>{label}: {key==='url'&&valid(i.demo[role][key])?<a className="de-test" href={i.demo[role][key]} target="_blank" rel="noopener noreferrer">{i.demo[role][key]}</a>:i.demo[role][key]}</p>)}
         </div>)}
-      </details>
+      </div>
     </section>)}</div>}
     {!manage&&p&&<div className="de-select"><label htmlFor="demo-product">Choose listing</label>
       <select id="demo-product" className="form-control" value={p.id} onChange={e=>select(items.find(i=>i.id===Number(e.target.value)))}>

@@ -37,17 +37,8 @@ export default function Admin({site,section}){
   const [open,set]=useState(false)
   const alerts=site.messages.map((m,i)=><p key={i} className="alert" role="status">{m}</p>)
   const head=<Head><title>{section+' — '+site.site}</title>
-    {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/admin/assets/workspace.css','/account.css',site.records&&'/admin/assets/management.css',['settings','analytics','orders','marketplace'].includes(section)&&'/admin/assets/'+section+'.css',section==='dashboard'&&'/overview.css',section==='demos'&&'/admin/assets/demos.css',section==='products'&&'/products-admin.css'].filter(Boolean).map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
-  if(section==='login')return <>{head}<div className="page-card" style={{marginTop:80,animation:'fadeInUp .4s ease'}}>
-    <h2>{site.setup?'Create Admin Account':'Admin Login'}</h2>
-    <p className="subtitle">{site.setup?'No admin account found yet - set one up to get started.':'DevStore Admin Panel'}</p>
-    {alerts}<form method="post" action="/staff-login.php">
-      <Token site={site} action={site.setup?'create':'login'}/>
-      <div className="form-group"><label htmlFor="username">{site.setup?'Admin Username':'Username'}</label><input className="form-control" id="username" name="username" required autoFocus/></div>
-      <div className="form-group"><label htmlFor="password">Password</label><input type="password" id="password" className="form-control" name="password" required/></div>
-      {site.setup&&<div className="form-group"><label htmlFor="password2">Confirm Password</label><input type="password" id="password2" name="password2" required className="form-control"/></div>}
-      <button className="btn btn-primary btn-block" style={{padding:13}}>{site.setup?'Create Admin Account':'Login to Admin'}</button>
-    </form><p style={{textAlign:'center',marginTop:14}}><a href="/" style={{color:'var(--muted)',fontSize:13}}>&larr; Back to Site</a></p></div></>
+    {['/assets/css/style.css','/admin/assets/admin.css','/assets/css/panels.css','/admin/assets/workspace.css','/account.css',section==='login'&&'/admin-login.css',site.records&&'/admin/assets/management.css',['settings','analytics','orders','marketplace'].includes(section)&&'/admin/assets/'+section+'.css',section==='dashboard'&&'/overview.css',section==='demos'&&'/admin/assets/demos.css',section==='products'&&'/products-admin.css'].filter(Boolean).map(href=><link key={href} rel="stylesheet" href={href}/>)}</Head>
+  if(section==='login')return <>{head}<AdminLogin site={site} alerts={alerts}/></>
   const navIcons=[...icons.slice(0,8),
     <svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM9 15l6-6M9 9h.2M15 15h.2"/></svg>,
     <svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5H5a2 2 0 0 0 0 4h16v11H5a2 2 0 0 1-2-2V7M21 12h-5a2 2 0 0 0 0 4h5"/></svg>,
@@ -66,4 +57,34 @@ export default function Admin({site,section}){
     </div>
     </aside><main className="admin-main">{alerts}
     {site.records?<Management site={site} section={section}/>:section==='categories'?<Categories site={site}/>:section==='dashboard'?<Overview d={site.metrics}/>:<Editors site={site} section={section}/>}</main></div>
+}
+function AdminLogin({site,alerts}){
+  const [visible,toggle]=useState(false)
+  return <main className="staff-entry">
+    <div className="se-wrap">
+      <div className="se-brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M14 1 3 14h7l-1 9 12-14h-8z"/></svg></span>{site.site}</div>
+      <form method="post" action="/staff-login.php">
+        <Token site={site} action={site.setup?'create':'login'}/>
+        <h1>{site.setup?'Create admin account':'Admin login'}</h1>
+        <p>{site.setup?'Set up your first administrator account.':'Sign in to manage your store.'}</p>
+        {alerts}
+        <label htmlFor="username">Username</label>
+        <div className="se-input">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
+          <input id="username" name="username" autoComplete="username" autoCapitalize="none" placeholder="Enter your username" required/>
+        </div>
+        <label htmlFor="password">Password</label>
+        <div className="se-input">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
+          <input id="password" name="password" type={visible?'text':'password'} autoComplete={site.setup?'new-password':'current-password'} placeholder="Enter your password" required/>
+          <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>toggle(!visible)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>{visible&&<path d="M3 3l18 18"/>}</svg>
+          </button>
+        </div>
+        {site.setup&&<><label htmlFor="password2">Confirm password</label><div className="se-input"><input id="password2" name="password2" type="password" autoComplete="new-password" required/></div></>}
+        <button className="se-submit" type="submit">{site.setup?'Create account':'Sign in'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      </form>
+      <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back to store</a>
+    </div>
+  </main>
 }
