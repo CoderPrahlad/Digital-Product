@@ -1,3 +1,4 @@
+import {newDemoId} from './demos.mjs'
 import {sellerFile} from './seller-file.mjs'
 import {rows,transaction} from './db.mjs'
 import {upload,uploadExtension} from './storage.mjs'
@@ -77,12 +78,11 @@ export async function listing(res,b,files,seller=null,inline=false){
   redirect(res,back,seller?'Submitted for review.':'Product saved.')
 }
 export async function demo(req,res,b,files){
-  const id=Number(req.query.id)
-  if(!Number.isInteger(id))return res.status(400).end()
+  const id=b.action==='add'?newDemoId():Number(req.query.id)
+  if(!Number.isSafeInteger(id)||!id)return res.status(400).end()
   const key='product_demo_'+id
   const list='/admin/demos.php?view=manage'
   if(!['delete_demo','add','edit'].includes(b.action))return res.status(400).end()
-  if(id!==-1&&!(await rows('SELECT id FROM products WHERE id=?',[id])).length)return res.status(404).end()
   if(b.action==='delete_demo')await rows('DELETE FROM settings WHERE key_name=?',[key])
   else{
     const [old]=await rows('SELECT key_value FROM settings WHERE key_name=?',[key])
@@ -92,13 +92,17 @@ export async function demo(req,res,b,files){
     if(!link(b['user[url]'])&&!link(b['admin[url]']))return redirect(res,list,'Enter an HTTPS demo link.')
     const publicCredentials=!!(b['user[login]']||b['user[password]'])
     if(publicCredentials&&!link(b['user[url]']))return redirect(res,list,'Enter an HTTPS user demo link.')
+    const name=String(b.display_name||'').trim()
+    if(!name||name.length>120)return redirect(res,list,'Enter a demo name of up to 120 characters.')
+    if(b['user[url]']&&!link(b['user[url]']))return redirect(res,list,'Enter a valid HTTPS registration link.')
     const thumbnail=await upload(files.thumbnail?.[0],'products')||(b.remove_thumbnail?null:previous.thumbnail)||null
-    const data={display_name:b.display_name||'',preview:link(b.preview),thumbnail}
+    const data={display_name:name,published:b.published==='1',preview:link(b.preview),thumbnail}
     for(const role of ['user','admin']){
       data[role]={url:link(b[role+'[url]'])}
       for(const k of ['login','password','label'])data[role][k]=b[role+'['+k+']']||''
     }
     data.user.publicCredentials=publicCredentials
+    if(previous.user?.url===data.user.url&&previous.health)data.health=previous.health
     if(old){
       const result=await rows('UPDATE settings SET key_value=? WHERE key_name=? AND key_value=?',[JSON.stringify(data),key,old.key_value])
       if(!result.affectedRows)return redirect(res,list,'Listing changed. Please reload.')

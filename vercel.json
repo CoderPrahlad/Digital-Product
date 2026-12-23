@@ -1,5 +1,11 @@
 {
   "regions": [
     "bom1"
+  ],
+  "crons": [
+    {
+      "path": "/api/check-demos",
+      "schedule": "0 2 * * *"
+    }
   ]
 }

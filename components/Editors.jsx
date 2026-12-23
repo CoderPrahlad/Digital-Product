@@ -15,7 +15,7 @@ function DemoThumbnail({item}){
 }
 function DemoEditor({site}){
   const {items,manage}=site
-  const [selected,select]=useState(manage?null:items[0])
+  const [selected,select]=useState(manage?null:{id:0,title:'',published:true})
   const p=selected
   const demo=p?.demo||{}
   const home='/admin/demos.php'
@@ -45,7 +45,7 @@ function DemoEditor({site}){
   const [query,setQuery]=useState('')
   const [open,setOpen]=useState(null)
   const term=query.trim().toLowerCase()
-  const visible=manage&&!p?items.filter(i=>[i.title,i.demo.display_name].some(name=>name?.toLowerCase().includes(term))):[]
+  const visible=manage&&!p?items.filter(i=>[i.title,i.demo.user?.url].some(name=>name?.toLowerCase().includes(term))):[]
   return <section className={manage&&!p?'demo-editor dm-manage':'demo-editor'}>
     <div className="de-heading"><div><div className="de-kicker">Storefront / Demos</div><h1>{manage?p?'Edit demo':'Manage demos':'Add new demo'}</h1></div>
       <div className="de-row">
@@ -54,10 +54,10 @@ function DemoEditor({site}){
         <a href="/demo.php" target="_blank" rel="noopener" className="btn btn-outline">View public demos</a>
       </div>
     </div>
-    {!items.length&&<div className="de-block">{manage?'No demos saved yet.':'All available listings already have demos. Open Manage Demos to edit them.'}</div>}
+    {manage&&!items.length&&<div className="de-block">No demos saved yet.</div>}
     {manage&&!p&&items.length>0&&<div className="dm-list">
       <div className="dm-tools">
-        <input type="search" aria-label="Search demos" placeholder="Search by demo or product name" value={query} onChange={e=>setQuery(e.target.value)}/>
+        <input type="search" aria-label="Search demos" placeholder="Search demos or registration links" value={query} onChange={e=>setQuery(e.target.value)}/>
         <span role="status">{visible.length} of {items.length} demos</span>
       </div>
       {!visible.length&&<div className="dm-empty">No matching demos. <button type="button" onClick={()=>setQuery('')}>Clear search</button></div>}
@@ -72,14 +72,15 @@ function DemoEditor({site}){
           <div className="dm-actions">
             <button type="button" aria-expanded={open===i.id} aria-controls={'details-'+i.id} onClick={()=>setOpen(open===i.id?null:i.id)}>{open===i.id?'Hide details':'View details'}</button>
             <form className="dm-form" method="post" action={'/staff-demo.php?id='+i.id}
-          onSubmit={e=>{if(!confirm('Delete the demo for '+(i.demo.display_name||i.title)+'? The product will remain.'))e.preventDefault()}}>
+          onSubmit={e=>{if(!confirm('Delete demo '+(i.demo.display_name||i.title)+'?'))e.preventDefault()}}>
           <input type="hidden" name="csrf_token" value={site.csrf}/>
-          <button type="button" onClick={()=>{select(i);set(i.demo);window.scrollTo(0,0)}}>Edit</button>
+          <button type="button" onClick={()=>{select(i);set({...i.demo,display_name:i.title});window.scrollTo(0,0)}}>Edit</button>
           <button className="dm-delete" name="action" value="delete_demo">Delete</button>
         </form>
           </div>
         </div>
         <div className="dm-details" id={'details-'+i.id} hidden={open!==i.id}>
+        {i.demo.health&&<p>Registration link: {i.demo.health.result} ? {i.demo.health.checkedAt.slice(0,16).replace('T',' ')} UTC{ i.demo.health.hidden?' ? Hidden until the link recovers':''}</p>}
         {i.demo.preview&&<p>Preview image URL: {i.demo.preview}</p>}
         {Object.keys(roles).map(role=>i.demo[role]?.url&&<div key={role}>
           <h3>{roles[role]}</h3>
@@ -87,15 +88,12 @@ function DemoEditor({site}){
         </div>)}
       </div>
     </section>)}</div>}
-    {!manage&&p&&<div className="de-select"><label htmlFor="demo-product">Choose listing</label>
-      <select id="demo-product" className="form-control" value={p.id} onChange={e=>select(items.find(i=>i.id===Number(e.target.value)))}>
-        {items.map(i=><option key={i.id} value={i.id}>{i.title} / {i.status}</option>)}
-      </select></div>}
     {p&&<form className="de-layout" encType="multipart/form-data" method="post" autoComplete="off" action={'/staff-demo.php?id='+p.id}>
       <input type="hidden" name="action" value={manage?'edit':'add'}/>
       <input name="csrf_token" type="hidden" value={site.csrf}/>
-      <div className="de-fields"><section className="de-block"><label>Product name<input className="form-control" name="display_name" maxLength={120} placeholder={p.title} value={draft.display_name||''} onChange={e=>set({...draft,display_name:e.target.value})}/></label>
-        <p>Leave blank to use the original product name.</p></section>
+      <div className="de-fields"><section className="de-block"><label>Demo name<input required className="form-control" name="display_name" maxLength={120} placeholder="Enter demo name" value={draft.display_name||''} onChange={e=>set({...draft,display_name:e.target.value})}/></label>
+        <label style={{marginTop:14}}><input type="checkbox" name="published" value="1" defaultChecked={p.published}/> Show on public demos</label>
+        <p>Two failed registration link checks hide the demo until the link works again.</p></section>
         {Object.keys(roles).map(role=><section key={role} className="de-block"><div className="de-row"><h2>{roles[role]}</h2>
         {valid(demo[role]?.url)&&<a className="de-test" href={demo[role].url} target="_blank" rel="noopener noreferrer">Test saved link ↗</a>}</div>
         <div className="de-inputs">{Object.entries(fields[role]).map(([key,label])=><label className={['url','label'].includes(key)?'de-wide':''} key={key}>{label}
@@ -106,11 +104,11 @@ function DemoEditor({site}){
       </div>
       <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Demo preview</h2><span className="de-tag">{manage?'Editing':'Draft'}</span></div>
       <div className="de-cover"><span>&lt;/&gt;</span>{cover&&!bad&&<img key={cover} src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</div>
-      <h3>{draft.display_name||p.title}</h3>
+      <h3>{draft.display_name||p.title||'Demo preview'}</h3>
       <label>Thumbnail<input className="form-control" type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" onChange={chooseThumbnail}/></label>
       {error&&<p role="alert">{error}</p>}
       {demo.thumbnail&&!local&&<label><input type="checkbox" name="remove_thumbnail" checked={remove} onChange={e=>{failed(false);setRemove(e.target.checked)}}/> Remove saved thumbnail</label>}
-      <p>JPG, PNG or WebP up to 4 MB. Uploads take priority over the URL. Leave both empty to use the product image.</p>
+      <p>JPG, PNG or WebP up to 4 MB. Uploads take priority over the URL. Both are optional.</p>
       <label>Thumbnail URL<input className="form-control" type="url" name="preview" maxLength={2048} value={draft.preview||''} onChange={e=>{failed(false);set({...draft,preview:e.target.value})}}/></label>
       {bad&&<p>Preview unavailable. Check the image or URL.</p>}
       <div className="de-buttons">{Object.keys(roles).map(role=>valid(draft[role]?.url)&&<span key={role}><a style={{color:'inherit'}} href={draft[role].url} target="_blank" rel="noopener noreferrer">{draft[role].label||roles[role]}</a></span>)}</div></div>

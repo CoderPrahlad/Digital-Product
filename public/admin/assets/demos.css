@@ -102,3 +102,6 @@
   .dm-status{grid-column:2}
   .dm-actions,.dm-form{flex-wrap:wrap}
 }
+
+.dm-status[data-status="hidden"]{color:#ffadbb;background:#421d30}
+.dm-status[data-status="retrying"]{color:#ffcf86;background:#422e18}

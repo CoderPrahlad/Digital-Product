@@ -1,3 +1,4 @@
+import {demoItems} from './demos.mjs'
 import {rows} from './db.mjs'
 const fields='p.id,p.title,p.slug,p.category_id,p.image,p.short_desc,p.price,p.discount_price,p.features,p.offer_ends_at,c.name cat_name'
 const join=" FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.status='active'"
@@ -47,14 +48,9 @@ export async function catalog(input,view='api'){
   return view==='home'?{products:cards,stats}:{products:cards,categories,f}
 }
 export async function demos(){
-  const [products,settings]=await Promise.all([
-    rows("SELECT id,title,image FROM products WHERE status='active' ORDER BY sort_order,created_at DESC"),
-    rows("SELECT key_name,key_value FROM settings WHERE key_name LIKE 'product_demo_%'")
-  ])
-  const data=new Map(settings.map(s=>[s.key_name,s.key_value]))
-  return [{id:-1,title:'Khevle Coder',image:null},...products].flatMap(p=>{
-    let d
-    try {d=JSON.parse(data.get('product_demo_'+p.id))}catch{return []}
+  return (await demoItems()).flatMap(p=>{
+    if(!p.published||p.demo.health?.hidden)return []
+    const d=p.demo
     const links=['user','admin'].filter(k=>/^https?:\/\//i.test(d?.[k]?.url||'')).map(k=>({
       role:k,url:d[k].url,label:d[k].label||'',login:(k==='admin'||d.user?.publicCredentials===true)?d[k].login||'':'',password:(k==='admin'||d.user?.publicCredentials===true)?d[k].password||'':''
     }))

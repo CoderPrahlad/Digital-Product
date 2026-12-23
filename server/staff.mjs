@@ -1,3 +1,4 @@
+import {demoItems} from './demos.mjs'
 import {rows,transaction} from './db.mjs'
 import {redirect} from './session.mjs'
 import {listing,demo,removeListing} from './listings.mjs'
@@ -46,18 +47,8 @@ export async function staffData(p,s){
     return {items,categories,edit:edit||null,gallery}
   }
   if(p.staff==='demos'){
-    const items=[{id:-1,title:'Khevle Coder',status:'standalone'},...await rows('SELECT id,title,status,image FROM products WHERE id NOT IN (SELECT product_id FROM store_archived_products) ORDER BY title')]
-    const saved=new Map((await rows("SELECT key_name,key_value FROM settings WHERE key_name LIKE 'product_demo_%'")).map(r=>[r.key_name,r.key_value]))
-    const result={items:[],manage:!!p.manage}
-    for(const i of items){
-      let d={}
-      try{d=JSON.parse(saved.get('product_demo_'+i.id)||'{}')||{}}catch{}
-      const savedDemo=!!(d.user?.url||d.admin?.url)
-      if(savedDemo!==result.manage)continue
-      if(savedDemo)i.demo=d
-      result.items.push(i)
-    }
-    return result
+    const data={items:p.manage?await demoItems():[],manage:!!p.manage}
+    return data
   }
   return {}
 }
