@@ -58,7 +58,7 @@ export async function demos(){
     const links=['user','admin'].filter(k=>/^https?:\/\//i.test(d?.[k]?.url||'')).map(k=>({
       role:k,url:d[k].url,label:d[k].label||'',login:k==='admin'?d[k].login||'':'',password:k==='admin'?d[k].password||'':''
     }))
-    return links.length?[{id:p.id,title:d.display_name||p.title,image:d.thumbnail||p.image,preview:d.preview||'',links}]:[]
+    return links.length?[{id:p.id,title:d.display_name||p.title,image:d.thumbnail||p.image,preview:d.thumbnail?'':d.preview||'',links}]:[]
   })
 }
 export async function detail(slug,uid){

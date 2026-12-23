@@ -8,7 +8,7 @@ export function Line({labels,values}){
   return <svg viewBox="0 0 540 208" style={{width:'100%',marginTop:20}} role="img" aria-label={'Chart, total '+values.reduce((a,b)=>a+b,0)}>
     {[0,.25,.5,.75,1].map(t=><g key={t}><path stroke="currentColor" opacity=".12" d={'M42 '+y(max*t)+'h480'}/><text x="0" y={y(max*t)+4} fill="currentColor" fontSize="11">{+(max*t).toFixed(2)}</text></g>)}
     <polyline fill="none" stroke="#818cf8" strokeWidth="3" points={values.map((v,i)=>[42+i*step,y(v)].join(',')).join(' ')}/>
-    {values.map((v,i)=><g key={i}><circle cx={42+i*step} cy={y(v)} r="3" fill="#818cf8"><title>{labels[i]} · {v}</title></circle>{i%Math.ceil(values.length/6)===0&&<text x={42+i*step} y="200" textAnchor="middle" fill="currentColor" fontSize="11">{labels[i]}</text>}</g>)}</svg>
+    {values.map((v,i)=><g key={i}><circle cx={42+i*step} cy={y(v)} r="3" fill="#818cf8"><title>{`${labels[i]} · ${v}`}</title></circle>{i%Math.ceil(values.length/6)===0&&<text x={42+i*step} y="200" textAnchor="middle" fill="currentColor" fontSize="11">{labels[i]}</text>}</g>)}</svg>
 }
 function Panel({title,href,children}){
   return <section className="cc"><div className="cc-title">{href&&<a style={{float:'right',fontSize:12}} href={'/admin/'+href+'.php'}>View All</a>}{title}</div>{children}</section>

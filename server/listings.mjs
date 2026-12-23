@@ -80,16 +80,26 @@ export async function demo(req,res,b,files){
   const id=Number(req.query.id)
   if(!Number.isInteger(id))return res.status(400).end()
   const key='product_demo_'+id
+  const list='/admin/demos.php?view=manage'
+  if(!['delete_demo','add','edit'].includes(b.action))return res.status(400).end()
+  if(id!==-1&&!(await rows('SELECT id FROM products WHERE id=?',[id])).length)return res.status(404).end()
   if(b.action==='delete_demo')await rows('DELETE FROM settings WHERE key_name=?',[key])
   else{
     const [old]=await rows('SELECT key_value FROM settings WHERE key_name=?',[key])
-    const thumbnail=await upload(files.thumbnail?.[0],'products')||(b.remove_thumbnail?null:JSON.parse(old?.key_value||'{}').thumbnail)||null
+    const previous=JSON.parse(old?.key_value||'{}')||{}
+    const saved=!!(previous.user?.url||previous.admin?.url)
+    if(saved!==(b.action==='edit'))return redirect(res,list,'Listing changed. Please reload.')
+    if(!link(b['user[url]'])&&!link(b['admin[url]']))return redirect(res,list,'Enter an HTTPS demo link.')
+    const thumbnail=await upload(files.thumbnail?.[0],'products')||(b.remove_thumbnail?null:previous.thumbnail)||null
     const data={display_name:b.display_name||'',preview:link(b.preview),thumbnail}
     for(const role of ['user','admin']){
       data[role]={url:link(b[role+'[url]'])}
       for(const k of ['login','password','label'])data[role][k]=b[role+'['+k+']']||''
     }
-    await rows('INSERT INTO settings(key_name,key_value) VALUES(?,?) ON DUPLICATE KEY UPDATE key_value=VALUES(key_value)',[key,JSON.stringify(data)])
+    if(old){
+      const result=await rows('UPDATE settings SET key_value=? WHERE key_name=? AND key_value=?',[JSON.stringify(data),key,old.key_value])
+      if(!result.affectedRows)return redirect(res,list,'Listing changed. Please reload.')
+    }else await rows('INSERT INTO settings(key_name,key_value) VALUES(?,?)',[key,JSON.stringify(data)])
   }
-  redirect(res,'/admin/demos.php?id='+id,'Demo updated.')
+  redirect(res,list,b.action==='delete_demo'?'Demo deleted.':'Demo saved.')
 }

@@ -1,65 +1,106 @@
 import {useEffect,useState} from 'react'
 const valid=value=>/^https?:\/\//i.test(value||'')
+function DemoThumbnail({item}){
+  const [index,next]=useState(0)
+  const preview=item.demo.preview
+  const sources=[item.demo.thumbnail&&image(item.demo.thumbnail),valid(preview)&&preview,item.image&&image(item.image)].filter(Boolean)
+  const src=sources[index]
+  const style={width:128,height:80,borderRadius:10,background:'#19172d',border:'1px solid var(--de-edge)'}
+  if(!src)return <span style={{...style,display:'grid',placeItems:'center',color:'#b5a4ff',fontSize:13}}>No image</span>
+  return <a href={src} target="_blank" rel="noopener noreferrer">
+    <img key={src} src={src} loading="lazy" decoding="async" referrerPolicy="no-referrer"
+      alt={(item.demo.display_name||item.title)+' preview'} style={{...style,display:'block',objectFit:'contain'}}
+      onError={()=>next(index+1)}/>
+  </a>
+}
 function DemoEditor({site}){
-  const {selected:p,demo={},items}=site
-  const cards=items.filter(item=>item.saved)
+  const {items,manage}=site
+  const [selected,select]=useState(manage?null:items[0])
+  const p=selected
+  const demo=p?.demo||{}
+  const home='/admin/demos.php'
+  const list=home+'?view=manage'
   const [draft,set]=useState(demo)
   const [bad,failed]=useState(false)
   const [local,setLocal]=useState('')
   const [remove,setRemove]=useState(false)
+  const [error,setError]=useState('')
   useEffect(()=>()=>{if(local)URL.revokeObjectURL(local)},[local])
-  const saved=(!remove&&demo.thumbnail)||p?.image
-  const cover=local||(valid(draft.preview)&&draft.preview)||(saved&&image(saved))
+  const cover=local||(!remove&&demo.thumbnail&&image(demo.thumbnail))||(valid(draft.preview)&&draft.preview)||(p?.image&&image(p.image))
+  function chooseThumbnail(e){
+    const input=e.target,file=input.files[0]
+    failed(false)
+    setError('')
+    if(file&&(file.size>4*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){
+      input.value=''
+      setLocal('')
+      setError('Choose a JPG, PNG or WebP up to 4 MB.')
+      return
+    }
+    setLocal(file?URL.createObjectURL(file):'')
+    if(file)setRemove(false)
+  }
   const roles={user:'User Demo',admin:'Admin Demo'}
   const fields={user:{url:'Registration link'},admin:{url:'Admin login link',login:'Login ID',password:'Demo password',label:'Button text'}}
   return <section className="demo-editor">
-    <div className="de-heading"><div><div className="de-kicker">Storefront / Demos</div><h1>Product demos</h1></div><a href="/demo.php" target="_blank" rel="noopener" className="btn btn-outline">View public demos ↗</a></div>
-    <section className="de-block de-cards">
-      <h2>Saved demo cards ({cards.length})</h2>
-      {!cards.length&&<p>No saved demos yet. Choose a listing below to add one.</p>}
-      {cards.map(item=>{
-        const file=item.thumbnail||item.image
-        const src=valid(item.preview)?item.preview:file?image(file):null
-        return <div className="de-card-row" key={item.id}>
-          {src&&<img src={src} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
-          <div className="de-card-name"><strong>{item.demo_name}</strong>
-            <small>{item.title} · {item.status}</small>
-          </div>
-          <div className="de-card-actions">
-            <a className="btn btn-primary btn-sm" href={'/admin/demos.php?id='+item.id+'#demo-editor'}>Edit</a>
-            <form method="post" action={'/staff-demo.php?id='+item.id}>
-              <input type="hidden" name="csrf_token" value={site.csrf}/>
-              <input type="hidden" name="action" value="delete_demo"/>
-              <button type="submit" className="btn btn-danger btn-sm">Delete</button>
-            </form>
-          </div>
+    <div className="de-heading"><div><div className="de-kicker">Storefront / Demos</div><h1>{manage?p?'Edit demo':'Manage demos':'Add new demo'}</h1></div>
+      <div className="de-row">
+        {(!manage||p)&&<a className="btn btn-primary" href={list}>Manage Demos</a>}
+        {manage&&<a className="btn btn-primary" href={home}>+ Add new demo</a>}
+        <a href="/demo.php" target="_blank" rel="noopener" className="btn btn-outline">View public demos</a>
+      </div>
+    </div>
+    {!items.length&&<div className="de-block">{manage?'No demos saved yet.':'All available listings already have demos. Open Manage Demos to edit them.'}</div>}
+    {manage&&!p&&<div className="de-fields">{items.map(i=><section className="de-block" key={i.id}>
+      <div className="de-row">
+        <div style={{display:'flex',alignItems:'center',gap:16,flexWrap:'wrap'}}>
+          <DemoThumbnail item={i}/>
+          <div><h2>{i.demo.display_name||i.title}</h2><p>{i.title} / {i.status}</p></div>
         </div>
-      })}
-    </section>
-    <form className="de-select" id="demo-editor"><label htmlFor="demo-product">Choose listing</label><select id="demo-product" className="form-control" name="id" defaultValue={p?.id} required>
-      {items.map(i=><option key={i.id} value={i.id}>{i.title} · {i.status}{i.saved?' · Demo saved':''}</option>)}</select><button className="btn btn-outline">Load</button></form>
+        <form className="de-row" method="post" action={'/staff-demo.php?id='+i.id}
+          onSubmit={e=>{if(!confirm('Delete the demo for '+i.title+'? The product will remain.'))e.preventDefault()}}>
+          <input type="hidden" name="csrf_token" value={site.csrf}/>
+          <button type="button" className="btn btn-outline" onClick={()=>{select(i);set(i.demo);window.scrollTo(0,0)}}>Edit</button>
+          <button className="btn btn-outline" style={{color:'#fda4af'}} name="action" value="delete_demo">Delete</button>
+        </form>
+      </div>
+      <details style={{marginTop:16,overflowWrap:'anywhere'}}>
+        <summary style={{cursor:'pointer',color:'#b5a4ff'}}>View details</summary>
+        {i.demo.preview&&<p>Preview image URL: {i.demo.preview}</p>}
+        {Object.keys(roles).map(role=>i.demo[role]?.url&&<div key={role}>
+          <h3>{roles[role]}</h3>
+          {Object.entries(fields[role]).map(([key,label])=>i.demo[role][key]&&<p key={key}>{label}: {key==='url'&&valid(i.demo[role][key])?<a className="de-test" href={i.demo[role][key]} target="_blank" rel="noopener noreferrer">{i.demo[role][key]}</a>:i.demo[role][key]}</p>)}
+        </div>)}
+      </details>
+    </section>)}</div>}
+    {!manage&&p&&<div className="de-select"><label htmlFor="demo-product">Choose listing</label>
+      <select id="demo-product" className="form-control" value={p.id} onChange={e=>select(items.find(i=>i.id===Number(e.target.value)))}>
+        {items.map(i=><option key={i.id} value={i.id}>{i.title} / {i.status}</option>)}
+      </select></div>}
     {p&&<form className="de-layout" encType="multipart/form-data" method="post" autoComplete="off" action={'/staff-demo.php?id='+p.id}>
+      <input type="hidden" name="action" value={manage?'edit':'add'}/>
       <input name="csrf_token" type="hidden" value={site.csrf}/>
       <div className="de-fields"><section className="de-block"><label>Product name<input className="form-control" name="display_name" maxLength={120} placeholder={p.title} value={draft.display_name||''} onChange={e=>set({...draft,display_name:e.target.value})}/></label>
         <p>Leave blank to use the original product name.</p></section>
         {Object.keys(roles).map(role=><section key={role} className="de-block"><div className="de-row"><h2>{roles[role]}</h2>
         {valid(demo[role]?.url)&&<a className="de-test" href={demo[role].url} target="_blank" rel="noopener noreferrer">Test saved link ↗</a>}</div>
         <div className="de-inputs">{Object.entries(fields[role]).map(([key,label])=><label className={['url','label'].includes(key)?'de-wide':''} key={key}>{label}
-        <input className="form-control" name={role+'['+key+']'} type={key==='url'?'url':'text'} maxLength={key==='url'?2048:key==='label'?32:128}
+        <input className="form-control" name={role+'['+key+']'} required={key==='url'&&!draft[role==='user'?'admin':'user']?.url?.trim()} type={key==='url'?'url':'text'} maxLength={key==='url'?2048:key==='label'?32:128}
         placeholder={key==='label'?roles[role]:key==='url'?'https://example.com/':'Optional'} value={draft[role]?.[key]||''}
         onChange={e=>set({...draft,[role]:{...draft[role],[key]:e.target.value}})}/></label>)}</div>
         {role==='admin'&&<p className="de-notice">These details are public. Use a limited demo account and never enter your store password.</p>}</section>)}
       </div>
-      <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Demo preview</h2><span className="de-tag">Draft</span></div>
-      <div className="de-cover"><span>&lt;/&gt;</span>{cover&&!bad&&<img loading="lazy" decoding="async" src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</div>
+      <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Demo preview</h2><span className="de-tag">{manage?'Editing':'Draft'}</span></div>
+      <div className="de-cover"><span>&lt;/&gt;</span>{cover&&!bad&&<img key={cover} src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</div>
       <h3>{draft.display_name||p.title}</h3>
-      <label>Thumbnail<input className="form-control" type="file" name="thumbnail" accept=".jpg,.jpeg,.png,.webp" onChange={e=>{failed(false);setLocal(e.target.files[0]?URL.createObjectURL(e.target.files[0]):'')}}/></label>
-      {demo.thumbnail&&<label><input type="checkbox" name="remove_thumbnail" checked={remove} onChange={e=>{failed(false);setRemove(e.target.checked)}}/> Remove saved thumbnail</label>}
-      <p>Uploaded files take priority over URLs. Without either, the product thumbnail is used.</p>
-      <label>Thumbnail URL<input className="form-control" type="url" disabled={!!local} name="preview" maxLength={2048} value={draft.preview||''} onChange={e=>{failed(false);set({...draft,preview:e.target.value})}}/></label>
-      {bad&&<p>Preview unavailable. Check the image URL.</p>}
+      <label>Thumbnail<input className="form-control" type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" onChange={chooseThumbnail}/></label>
+      {error&&<p role="alert">{error}</p>}
+      {demo.thumbnail&&!local&&<label><input type="checkbox" name="remove_thumbnail" checked={remove} onChange={e=>{failed(false);setRemove(e.target.checked)}}/> Remove saved thumbnail</label>}
+      <p>JPG, PNG or WebP up to 4 MB. Uploads take priority over the URL. Leave both empty to use the product image.</p>
+      <label>Thumbnail URL<input className="form-control" type="url" name="preview" maxLength={2048} value={draft.preview||''} onChange={e=>{failed(false);set({...draft,preview:e.target.value})}}/></label>
+      {bad&&<p>Preview unavailable. Check the image or URL.</p>}
       <div className="de-buttons">{Object.keys(roles).map(role=>valid(draft[role]?.url)&&<span key={role}><a style={{color:'inherit'}} href={draft[role].url} target="_blank" rel="noopener noreferrer">{draft[role].label||roles[role]}</a></span>)}</div></div>
-      <div className="de-save"><button className="btn btn-primary btn-block">{demo.user||demo.admin?'Save changes':'Save demo'}</button></div></aside>
+      <div className="de-save"><button className="btn btn-primary btn-block">{manage?'Save changes':'Add demo'}</button><p>Enter an HTTPS user or admin link to save.</p></div></aside>
     </form>}
   </section>
 }
