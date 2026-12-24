@@ -3,12 +3,11 @@ export async function configFor(keys){
   const list=await rows('SELECT key_name,key_value FROM settings WHERE key_name IN ('+keys.map(()=>'?').join(',')+')',keys)
   return Object.fromEntries(keys.map(k=>[k.toUpperCase(),list.find(r=>r.key_name===k)?.key_value||process.env[k.toUpperCase()]||'']))
 }
-import {digest,origin} from './session.mjs'
+import {callbackData} from './telegram-actions.mjs'
 import {paymentText} from './payment-alert.mjs'
 export const validReview=value=>typeof value==='string'&&/^(approve|reject)-[a-f0-9]{64}$/.test(value)
-export function paymentAlert(ref,chat,base,text){
-  const tag=digest('review/'+ref)
-  const button=(text,action)=>({text,url:base+'/admin/orders.php?review='+action+'-'+tag})
+export function paymentAlert(ref,chat,token,text){
+  const button=(text,action)=>({text,callback_data:callbackData(action,ref,chat,token)})
   return {chat_id:chat,text,protect_content:true,link_preview_options:{is_disabled:true},
     reply_markup:{inline_keyboard:[[button('Accept','approve'),button('Reject','reject')]]}}
 }
@@ -19,7 +18,7 @@ export async function notify(ref){
     if(!/^[0-9]+:[a-zA-Z0-9_-]+$/.test(config.TG_BOT_TOKEN)||!(/^[0-9]+$/).test(config.TG_CHAT_ID))return console.warn('Private Telegram settings unavailable')
     const text=await paymentText(ref)
     if(!text)return
-    const payload=paymentAlert(ref,config.TG_CHAT_ID,new URL(process.env.TG_ADMIN_URL||origin()).origin,text)
+    const payload=paymentAlert(ref,config.TG_CHAT_ID,config.TG_BOT_TOKEN,text)
     const response=await fetch('https://api.telegram.org/bot'+config.TG_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(5000)})
     if(!response.ok||!(await response.json()).ok)console.warn('Telegram notification failed',response.status)
   }catch{console.error('Notification failed')}
