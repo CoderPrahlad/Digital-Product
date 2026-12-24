@@ -78,7 +78,7 @@ export async function purchase(user,b,files,deferTx=false){
       if(!data.success||!/^https:\/\//.test(data.payment_url))throw Error('Payment link unavailable')
       return {ok:true,ref,url:data.payment_url}
     }
-    if(manual)await notify('Payment submitted for verification: '+ref)
+    if(manual)await notify(ref)
     return {ok:true,ref}
   }catch(error){await reject(ref);throw error}
 }

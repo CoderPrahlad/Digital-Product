@@ -1,4 +1,6 @@
 import {managementData,sections} from '../../server/management.mjs'
+import {validReview} from '../../server/integrations.mjs'
+import {rows} from '../../server/db.mjs'
 import dynamic from 'next/dynamic'
 import Editors from '../../components/Editors'
 import Head from 'next/head'
@@ -12,7 +14,16 @@ export async function getServerSideProps({req,res,query,params}){
   if(!['login','dashboard','categories','products','demos',...sections].includes(section))return {notFound:true}
   const site=await context(req,res,{staff:section,manage:query.view==='manage',id:Number(query.id)||-1,edit:Number(query.edit)||0,mode:['year','alltime'].includes(query.mode)?query.mode:'month',
     fm:+query.fm>=1&&+query.fm<=12?Math.trunc(query.fm):null,fy:+query.fy>=2000&&+query.fy<=2100?Math.trunc(query.fy):null})
-  if(site.admin===(section==='login'))return {redirect:{destination:site.admin?'/admin/dashboard.php':'/admin/login.php',permanent:false}}
+  const review=['login','orders'].includes(section)&&validReview(query.review)?query.review:''
+  const suffix=review?'?review='+review:''
+  if(site.admin===(section==='login'))return {redirect:{destination:site.admin?(review?'/admin/orders.php'+suffix:'/admin/dashboard.php'):'/admin/login.php'+suffix,permanent:false}}
+  site.review=review
+  if(site.admin&&review){
+    const [decision,tag]=review.split('-')
+    const [order]=await rows("SELECT id FROM orders WHERE SHA2(CONCAT('review/',order_ref),256)=? LIMIT 1",[tag])
+    query={...query,id:order?.id||0}
+    site.decision=decision
+  }
   if(site.admin&&sections.includes(section)){
     site.page=Math.min(100000,Math.max(0,parseInt(query.page,10)||0))
     Object.assign(site,await managementData(section,Number(query.id)||0,site.page,query))
@@ -64,6 +75,7 @@ function AdminLogin({site,alerts}){
     <div className="se-wrap">
       <div className="se-brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M14 1 3 14h7l-1 9 12-14h-8z"/></svg></span>{site.site}</div>
       <form method="post" action="/staff-login.php">
+        <input type="hidden" name="review" value={site.review}/>
         <Token site={site} action={site.setup?'create':'login'}/>
         <h1>{site.setup?'Create admin account':'Admin login'}</h1>
         <p>{site.setup?'Set up your first administrator account.':'Sign in to manage your store.'}</p>

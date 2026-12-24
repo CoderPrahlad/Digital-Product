@@ -104,7 +104,7 @@ function OrderDetails({site,token}){
       <input type="hidden" name="id" value={o.id}/><input type="hidden" name="order_ref" value={o.order_ref}/>
       <input type="hidden" name="detail" value="1"/><input type="hidden" name="status" value={o.status}/>
       <input type="hidden" name="action" value={value}/>
-      {warning?<details><summary className={button}>{title}</summary>
+      {warning?<details open={site.decision===value||undefined}><summary className={button}>{title}</summary>
         <p>{warning}</p>
         {value==='refund'&&<input className="form-control" name="note" aria-label="Refund reason" placeholder="Reason (optional)"/>}
         <button className={button} name="confirm_delete" value={value==='delete'?'yes':'no'}>Confirm {value==='approve'?'approval':value==='reject'?'rejection':value==='refund'?'refund':'deletion'}</button>

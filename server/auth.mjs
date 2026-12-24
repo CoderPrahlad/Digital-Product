@@ -1,4 +1,4 @@
-import {configFor} from './integrations.mjs'
+import {configFor,validReview} from './integrations.mjs'
 import {hash,verify} from '@node-rs/argon2'
 import {compare} from 'bcryptjs'
 import nodemailer from 'nodemailer'
@@ -25,7 +25,7 @@ export function afterLogin(role,next){
   return role==='seller'?'/dashboard.php?tab=overview':'/'
 }
 export async function auth(req,res,action,b){
-  const admin=action==='staff-login',back=admin?'/admin/login.php':'/'+action+'.php'
+  const admin=action==='staff-login',review=admin&&validReview(b.review)?'?review='+b.review:'',back=admin?'/admin/login.php'+review:'/'+action+'.php'
   const email=(b.email||'').trim().toLowerCase(),pass=b.password
   const jsonContact=action==='contact'&&req.headers.accept==='application/json'
   const fail=(message,status=400)=>jsonContact?res.status(status).json({error:message}):redirect(res,back,message)
@@ -40,7 +40,7 @@ export async function auth(req,res,action,b){
     const [user]=await rows(admin?'SELECT id,password FROM admins WHERE username=?':'SELECT id,password,role FROM users WHERE email=?',[admin?b.username||'':email])
     if(!user||!await matches(pass,user.password))return redirect(res,back,'Invalid login.')
     await session(req,res,user.id,admin)
-    return redirect(res,admin?'/admin/dashboard.php':afterLogin(user.role,b.next))
+    return redirect(res,admin?(review?'/admin/orders.php'+review:'/admin/dashboard.php'):afterLogin(user.role,b.next))
   }
   if(!emailOK(email))return redirect(res,back,'Please enter a valid email.')
   if(action==='forgot_password'){

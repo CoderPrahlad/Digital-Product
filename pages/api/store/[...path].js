@@ -1,3 +1,4 @@
+import {notify} from '../../../server/integrations.mjs'
 import {manage} from '../../../server/management.mjs'
 import {rows} from '../../../server/db.mjs'
 import {identity,validOrigin,validPost,session,redirect,limited,origin,random} from '../../../server/session.mjs'
@@ -77,6 +78,7 @@ async function handle(req,res){
       if(!/^[a-zA-Z0-9_-]{6,128}$/.test(b.txid||''))return res.status(400).end()
       const r=await rows("UPDATE orders SET utr_number=? WHERE order_ref=? AND user_id=? AND status='pending' AND payment_method='usdt' AND COALESCE(utr_number,'')=''",[b.txid,b.order_ref,user.id])
       if(!r.affectedRows)return res.status(409).end()
+      await notify(b.order_ref)
       return redirect(res,'/success.php?ref='+encodeURIComponent(b.order_ref)+'&wa=1')
     }
     if(['purchase','validate_coupon','create_razorpay_order','create_watchpays_order','create_usdt_order','submit_manual','submit_usdt'].includes(a)){
