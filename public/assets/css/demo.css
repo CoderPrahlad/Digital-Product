@@ -46,3 +46,7 @@
     .demo-grid .demo-actions { grid-row:5; margin-top:0; }
   }
 }
+
+.demo-title>div{min-width:0;overflow-wrap:anywhere}
+.demo-title .demo-buy{margin-left:auto;flex:none;color:var(--text);font-weight:700;padding:8px 9px;border:1px solid var(--border2);border-radius:9px;white-space:nowrap}
+.demo-title .demo-buy:hover,.demo-title .demo-buy:focus-visible{border-color:currentColor;text-decoration:underline}
