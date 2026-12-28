@@ -42,6 +42,8 @@ function Navigation({site:s,q}){
   </div></header>
 }
 function Footer({site:s,account}){
+  const [privacy,showPrivacy]=useState(false)
+  useEffect(()=>{showPrivacy(location.hostname==='coderprahlad.vercel.app')},[])
   const [message,set]=useState('')
   async function subscribe(e){
     e.preventDefault()
@@ -64,6 +66,7 @@ function Footer({site:s,account}){
     <footer className="site-footer"><div className="container">
       <p><a href="/">Home</a> · <a href="/#products">Products</a> · <a href="/contact.php">Contact</a> · <a href={'https://wa.me/'+s.wa}>WhatsApp Support</a> · <a href={safeURL(s.telegram)}>Telegram</a> {s.youtube&&<a href={safeURL(s.youtube)}> · YouTube</a>}</p>
       <p>© {new Date().getFullYear()} {s.site} — All Rights Reserved</p><p>Owned &amp; developed by <a href={safeURL(s.ownerUrl)}>{s.owner}</a></p>
+      {privacy&&<button className="store-privacy-link" type="button" onClick={()=>window.dispatchEvent(new Event('store:privacy'))}>Cookie settings</button>}
     </div></footer>
   </>
 }

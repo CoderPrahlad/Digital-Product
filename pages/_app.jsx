@@ -1,3 +1,4 @@
+import '../components/consent.css'
 import {useEffect,useRef,useState} from 'react'
 import {visit,consent,initialize,disconnect,trackPage} from '../components/analytics.mjs'
 
@@ -17,7 +18,15 @@ function Analytics({view,page,route}){
     const saved=consent()
     setChoice(saved)
     setOpen(!saved)
-    return disconnect
+    function reopen(){
+      setOpen(true)
+      requestAnimationFrame(()=>document.getElementById('cookie-title')?.focus({preventScroll:true}))
+    }
+    window.addEventListener('store:privacy',reopen)
+    return ()=>{
+      window.removeEventListener('store:privacy',reopen)
+      disconnect()
+    }
   },[])
   useEffect(()=>{
     if(!ready || choice!=='yes'||last.current===route)return
@@ -45,12 +54,22 @@ function Analytics({view,page,route}){
   return <>
     {choice==='yes'&&<iframe hidden title="Store analytics" referrerPolicy="no-referrer" src="/analytics.html"
       onLoad={e=>{initialize(e.currentTarget.contentWindow);setReady(true)}}/>}
-    <aside style={{position:'fixed',left:10,bottom:10,zIndex:9999,maxWidth:'min(370px,94vw)',background:'#fff',color:'#222',padding:open?16:4,borderRadius:10,boxShadow:'0 2px 16px #0002',fontSize:13}}>
-      {open?<><p>Allow this store and Google Analytics to use cookies to measure page and product views, Buy Now clicks, signups and purchases? You can change your choice in Cookie settings.</p>
-        <button type="button" onClick={()=>choose('yes')}>Allow analytics</button>{' '}
-        <button type="button" onClick={()=>choose('no')}>Decline</button></>:
-        choice&&<button type="button" onClick={()=>setOpen(true)}>Cookie settings</button>}
-    </aside>
+    {open&&<aside className="store-consent" aria-labelledby="cookie-title">
+      <div className="consent-heading">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M21 4a16 16 0 1 0 15 16c-5 1-9-2-9-7-5 0-8-4-6-9Z" fill="#ffc882" stroke="#ffe1ae" strokeWidth="1.6"/>
+          <g fill="#80462e"><circle cx="13" cy="16" r="2.4"/><circle cx="23" cy="23" r="2.7"/><circle cx="14" cy="28" r="2"/></g>
+          <path d="M31 2l1.6 4.4L37 8l-4.4 1.6L31 14l-1.6-4.4L25 8l4.4-1.6Z" fill="#c4b5fd"/>
+        </svg>
+        <h2 id="cookie-title" tabIndex={-1}>Cookie preferences</h2>
+      </div>
+      <p>Can we use analytics cookies with Google Analytics to measure visits, product views, clicks, signups and purchases?</p>
+      <small>Change your choice anytime in the footer.</small>
+      <div className="consent-actions">
+        <button type="button" onClick={()=>choose('no')}>Decline</button>
+        <button type="button" onClick={()=>choose('yes')}>Accept</button>
+      </div>
+    </aside>}
   </>
 }
 
