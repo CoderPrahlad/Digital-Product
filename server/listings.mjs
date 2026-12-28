@@ -52,6 +52,10 @@ export async function listing(res,b,files,seller=null,inline=false,newDemo=null)
     return invalid('Could not upload the '+stage+'. Check the file and retry.')
   }
   if(!seller)gallery.push(...(b.gallery_image_urls||'').split(/\s+/).map(link).filter(Boolean))
+  if(!seller&&id&&b.status==='active'&&!file){
+    const [draft]=await rows("SELECT id FROM products WHERE id=? AND status='inactive' AND COALESCE(file_path,'')='' AND EXISTS(SELECT 1 FROM settings WHERE key_name=?)",[id,'product_demo_'+id])
+    if(draft)return redirect(res,back+'?edit='+id+'#product-form','Attach the source code or enter an HTTPS download URL before activating this product.')
+  }
   const data={title,short_desc:b.short_desc||'',description:b.description||'',features:b.features||'',demo_url:link(b.demo_url)}
   if(image)data.image=image
   if(file)data.file_path=file

@@ -1,6 +1,19 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
 import {demo} from '../server/listings.mjs'
+import {parseDemos} from '../server/demos.mjs'
+
+test('public drafts show previews while only active products provide purchase links',()=>{
+  const item=(status,published=true,hidden=false)=>parseDemos([{
+    key_name:'product_demo_42',key_value:JSON.stringify({published,health:{hidden},user:{url:'https://example.com'}})
+  }],[{id:42,price:status==='active'?500:0,status,slug:'sample'}])[0]
+  assert.equal(item('inactive').previewOnly,true)
+  assert.equal(item('inactive').slug,null)
+  assert.equal(item('inactive',false).previewOnly,false)
+  assert.equal(item('inactive',true,true).previewOnly,false)
+  assert.equal(item('active').slug,'sample')
+  assert.equal(item('active').previewOnly,false)
+})
 
 test('adding a demo links the active product and gallery in one transaction',async t=>{
   const writes=[]

@@ -177,17 +177,17 @@ function Products({site}){
         {visible.map(i=><tr key={i.id}>
           <td>{i.id}</td>
           <td>{i.image?<img loading="lazy" decoding="async" className="product-thumbnail" src={image(i.image)} alt=""/>:'\u2014'}</td>
-          <td><a className="product-title" href={'/product.php?slug='+encodeURIComponent(i.slug)}><strong>{i.title}</strong></a>
+          <td><a className="product-title" href={i.price?'/product.php?slug='+encodeURIComponent(i.slug):'?edit='+i.id+'#product-form'}><strong>{i.title}</strong></a>
             <div className="product-slug">/product/{i.slug}</div></td>
           <td>{i.cname||'\u2014'}</td>
           <td className="product-seller">{Number(i.seller_id)?<><span title={i.semail}>{i.sname||i.semail}</span><br/><span className="catalog-pill product-vendor">Vendor</span></>:'Admin'}</td>
-          <td><strong>&#8377;{Number(+i.discount_price||i.price).toLocaleString('en-US')}</strong></td>
+          <td><strong>{i.price?'₹'+Number(+i.discount_price||i.price).toLocaleString('en-US'):'Set price'}</strong></td>
           {pending?<><td>&#8377;{+i.seller_base_price||i.price}</td><td>&#8377;{i.earning}</td></>:<>
             <td className="product-views"><svg width="13" height="10" viewBox="0 0 20 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 6Q10 -4 19 6Q10 16 1 6Z"/><circle cx="10" cy="6" r="3"/></svg> {i.view_count||0}</td>
             <td>{+i.has_file?<span className="product-file-ready" title="Ready">&#10003;</span>:<span className="product-file-missing" title="Missing">&times;</span>}</td></>}
-          <td><span className="catalog-pill" data-status={waiting(i)?'pending':i.status}>{waiting(i)?'Pending':i.status}</span></td>
+          <td><span className="catalog-pill" data-status={waiting(i)?'pending':i.status}>{waiting(i)?'Pending':i.price?i.status:'Draft'}</span></td>
           <td><div className="product-actions"><a className="btn btn-primary btn-sm" href={'?edit='+i.id+'#product-form'}>Edit</a>
-            <a className="btn btn-outline btn-sm" href={'/product.php?slug='+encodeURIComponent(i.slug)}>View</a>
+            <a className="btn btn-outline btn-sm" href={i.price?'/product.php?slug='+encodeURIComponent(i.slug):'/demo.php#demo-'+i.id}>View</a>
             {command('delete',i.id,'Delete product')}</div>
           {waiting(i)&&<>{command('approve_vendor',i.id,'Approve listing')}<form action={action} method="post">
         {token}<input type="hidden" name="reject_vendor" value={i.id}/><input className="form-control" name="reject_reason" aria-label="Reason for rejection" placeholder="Reason (optional)"/><button className="btn btn-danger btn-sm">Reject</button></form></>}</td>
@@ -195,6 +195,7 @@ function Products({site}){
     <section className="section-card" id="product-form" style={{display:tab==='product-form'?'block':'none'}}><h2>{p.id?'Edit product':'Add product'}</h2>
     <form method="post" action={action} encType="multipart/form-data" className="pf-compact">
       {token}<input type="hidden" name="edit_id" value={p.id||0}/><input type="hidden" name="existing_image" value={p.image||''}/><input type="hidden" name="existing_file" value={p.file_path||''}/>
+      {p.id&&p.price===0&&<p role="note">Enter a price, attach the source code or download URL, then set Status to Active to start selling.</p>}
       <div className="pf-grid"><section className="listing-group"><h4>Product details</h4>
       {field('title','Product name','text',{required:true})}
       <label>Category<select className="form-control" name="category_id" defaultValue={p.category_id||''}><option value="">Uncategorized</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

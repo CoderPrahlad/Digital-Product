@@ -16,7 +16,8 @@ export function parseDemos(records,products){
     if(!demo?.user?.url&&!demo?.admin?.url)continue
     const published=demo.published??(id < -1||product?.status==='active')
     const status=!published?'private':demo.health?.hidden?'hidden':demo.health?.failures?'retrying':'active'
-    items.push({id,title:demo.display_name||product?.title||'Untitled demo',slug:product?.status==="active"?product.slug||null:null,image:product?.image||null,status,published,demo})
+    const previewOnly=product?.status==='inactive'&&product.price===0&&published&&!demo.health?.hidden
+    items.push({id,previewOnly,title:demo.display_name||product?.title||'Untitled demo',slug:product?.status==='active'?product.slug||null:null,image:product?.image||null,status,published,demo})
   }
   return items
 }
@@ -24,6 +25,6 @@ export function parseDemos(records,products){
 export async function demoItems(){
   const records=await rows("SELECT key_name,key_value FROM settings WHERE key_name LIKE 'product_demo_%' ORDER BY key_name DESC")
   const ids=records.map(r=>Number(r.key_name.slice(13))).filter(n=>n>0&&Number.isSafeInteger(n))
-  const products=ids.length?await rows('SELECT id,title,image,status,slug FROM products WHERE id NOT IN (SELECT product_id FROM store_archived_products) AND id IN ('+ids.map(()=>'?').join(',')+')',ids):[]
+  const products=ids.length?await rows('SELECT id,title,image,status,slug,price FROM products WHERE id NOT IN (SELECT product_id FROM store_archived_products) AND id IN ('+ids.map(()=>'?').join(',')+')',ids):[]
   return parseDemos(records,products)
 }

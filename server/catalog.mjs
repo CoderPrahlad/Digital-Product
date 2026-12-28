@@ -45,6 +45,13 @@ export async function catalog(input,view='api'){
     ...p,end:offerEnd({id:p.id,offer_ends_at}),
     features:(features||'').split('\n').filter(Boolean).slice(0,3).join('\n')
   }))
+  if(view==='home'&&!f.cat){
+    const previews=(await demoItems()).filter(p=>p.previewOnly).map(p=>({
+      id:p.id,title:p.title,image:p.demo.thumbnail||p.image,previewOnly:true
+    }))
+    cards.push(...previews)
+    stats.total+=previews.length
+  }
   return view==='home'?{products:cards,stats}:{products:cards,categories,f}
 }
 export async function demos(){
@@ -61,6 +68,12 @@ export async function detail(slug,uid){
   const [product]=await rows('SELECT '+fields+',p.description,p.demo_url'+join+' AND p.slug=? LIMIT 1',[slug])
   if(!product)return null
   const id=product.id
+  const [demoRecord]=await rows('SELECT key_value FROM settings WHERE key_name=?',['product_demo_'+id])
+  if(demoRecord){
+    const demo=JSON.parse(demoRecord.key_value)
+    product.hasDemo=demo.published!==false&&!demo.health?.hidden&&!!(demo.user?.url||demo.admin?.url)
+    product.demo_url=''
+  }
   const [gallery,reviews,related,rights]=await Promise.all([
     rows('SELECT image FROM product_images WHERE product_id=? ORDER BY sort_order,id',[id]),
     rows("SELECT u.name,r.rating,r.title,r.body,r.created_at FROM reviews r JOIN users u ON u.id=r.user_id WHERE r.product_id=? AND r.status='approved' ORDER BY r.created_at DESC",[id]),

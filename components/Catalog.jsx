@@ -65,6 +65,12 @@ function Thumbnail({p,preview}){
   )
 }
 export function Card({p,related=false}){
+  if(p.previewOnly)return <a className="product-card store-card" href={'/demo.php#demo-'+p.id} style={{color:'var(--text)'}}>
+    <Thumbnail p={p}/>
+    <div className="card-body"><h3>{p.title}</h3><p className="short-desc">Source code coming soon</p>
+      <span className="btn btn-outline btn-block">View Demo →</span>
+    </div>
+  </a>
   return <a className="product-card store-card" href={productURL(p)} aria-label={'View product — '+p.title} style={{color:'var(--text)'}}>
     <Thumbnail p={p}/>
     <div className="card-body">
@@ -133,7 +139,7 @@ export function Search({data:{products,categories,f}}){
 export function Demos({site,data}){
   return <><Intro site={site.site}/><div className="demo-page container">
     <div className="demo-grid">{data.map(p=>{
-      return <article className="product-card store-card" key={p.id}>
+      return <article className="product-card store-card" id={'demo-'+p.id} style={{scrollMarginTop:96}} key={p.id}>
         <Thumbnail p={p} preview={safeURL(p.preview)}/>
         <div className="card-body"><div className="demo-title"><svg viewBox="0 0 24 24"><path fill="white" fillRule="evenodd" d="M2 5 12 1 22 5V19L12 23 2 19ZM5 6 12 9 19 6 12 3.5ZM13 11V20L20 17V8Z"/></svg><div><h2>{p.title}</h2>{p.title} Demo</div></div>
           <ul className="card-features"><li>Premium Source Code</li><li>Bug Free &amp; Clean</li><li>Easy Installation</li></ul>
