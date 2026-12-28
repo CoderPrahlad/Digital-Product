@@ -1,6 +1,6 @@
 import {useContext,useEffect,useState} from 'react'
 import {Rate,safeURL} from './Shell'
-export const imageURL=file=>/^https:\/\//i.test(file)?file:'/uploads/products/'+encodeURIComponent(file)
+export const imageURL=file=>/^(https:\/\/|\/api\/demo-thumbnail\?id=-\d+$)/i.test(file)?file:'/uploads/products/'+encodeURIComponent(file)
 export const productURL=p=>'/product.php?slug='+encodeURIComponent(p.slug)
 export function Countdown({end}){
   const [clock,set]=useState('00:00:00')
@@ -102,8 +102,9 @@ export function Demos({site,data}){
         </div>
         <div className="card-body"><div className="demo-title"><svg viewBox="0 0 24 24"><path fill="white" fillRule="evenodd" d="M2 5 12 1 22 5V19L12 23 2 19ZM5 6 12 9 19 6 12 3.5ZM13 11V20L20 17V8Z"/></svg><div><h2>{p.title}</h2>{p.title} Demo</div></div>
           <ul className="card-features"><li>Premium Source Code</li><li>Bug Free &amp; Clean</li><li>Easy Installation</li></ul>
+          {p.slug&&<a className="btn btn-primary btn-block" href={productURL(p)}>Buy Now</a>}
           {p.links.map(l=><div className="demo-login" key={l.role}><strong>{l.role==='user'?'User':'Admin'} Demo</strong>
-            {l.role==='user'&&<div>Register Yourself</div>}<a href={safeURL(l.url)} target="_blank" rel="noreferrer">{l.url}</a>
+            {l.role==='user'&&!l.login&&!l.password&&<div>Register Yourself</div>}<a href={safeURL(l.url)} target="_blank" rel="noreferrer">{l.url}</a>
             {l.login&&<div>ID: {l.login}</div>}{l.password&&<div>Pass: {l.password}</div>}
           </div>)}
           <div className="demo-actions">{p.links.map(l=><a className="btn btn-primary" key={l.role} href={safeURL(l.url)} target="_blank" rel="noreferrer">{l.label||(l.role==='user'?'User Demo':'Admin Demo')}</a>)}</div>

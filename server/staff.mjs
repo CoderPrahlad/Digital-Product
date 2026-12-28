@@ -1,18 +1,13 @@
+import {demoItems} from './demos.mjs'
 import {management} from './management.mjs'
 import {rows} from './db.mjs'
 export async function staffData(site,p,s){
   site.management=await management(p.staff,s)
   if(p.staff==='categories')site.categories=await rows('SELECT c.id,c.name,COUNT(p.id) product_count FROM categories c LEFT JOIN products p ON p.category_id=c.id GROUP BY c.id,c.name ORDER BY c.name')
   if(p.staff==='demos'){
-    site.items=[{id:-1,title:'Khevle Coder',status:'standalone'},...await rows('SELECT id,title,status,image FROM products ORDER BY title')]
-    site.manage=p.manage
-    for(const i of site.items){
-      let demo
-      try{demo=JSON.parse(s['product_demo_'+i.id]||'null')}catch{}
-      i.saved=!!(demo?.user?.url||demo?.admin?.url)
-      if(i.saved && p.manage)i.demo=demo
-    }
-    site.items=site.items.filter(i=>i.saved===p.manage)
+    if(!p.manage)site.categories=await rows('SELECT id,name FROM categories ORDER BY name')
+    const data={items:p.manage?await demoItems():[],manage:!!p.manage}
+    Object.assign(site,data)
   }
   if(p.staff==='products'){
     site.items=await rows("SELECT p.id,p.title,p.image,p.price,p.discount_price,p.view_count,p.seller_base_price,IF(COALESCE(p.file_path,'')<>'',1,0) has_file,p.slug,p.status,p.approval_status,p.seller_id,p.created_at,c.name cname,u.name sname,u.email semail FROM products p LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN users u ON u.id=p.seller_id ORDER BY p.sort_order,p.created_at DESC")
