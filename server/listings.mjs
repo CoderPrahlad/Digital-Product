@@ -79,7 +79,7 @@ export async function listing(res,b,files,seller=null,inline=false,newDemo=null)
   })
   if(newDemo)return redirect(res,'/coder/demos.php?view=manage','Demo and product added.')
   if(inline)return res.json({ok:true})
-  redirect(res,back,seller?'Submitted for review.':'Product saved.')
+  redirect(res,linked?back+'?view=demos':back,seller?'Submitted for review.':'Product saved.')
 }
 export async function demo(req,res,b,files){
   const adding=b.action==='add'

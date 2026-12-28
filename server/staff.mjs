@@ -39,12 +39,12 @@ export async function staffData(p,s){
   if(p.staff==='dashboard')return {metrics:await metrics(p)}
   if(p.staff==='categories')return {categories:await rows('SELECT c.id,c.name,COUNT(p.id) product_count FROM categories c LEFT JOIN products p ON p.category_id=c.id AND p.id NOT IN (SELECT product_id FROM store_archived_products) GROUP BY c.id,c.name ORDER BY c.name')}
   if(p.staff==='products'){
-    const items=await rows("SELECT p.id,p.title,p.image,p.price,p.discount_price,p.view_count,p.seller_base_price,IF(COALESCE(p.file_path,'')<>'',1,0) has_file,p.slug,p.status,p.approval_status,p.seller_id,p.created_at,c.name cname,u.name sname,u.email semail FROM products p LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN users u ON u.id=p.seller_id WHERE p.id NOT IN (SELECT product_id FROM store_archived_products) ORDER BY p.sort_order,p.created_at DESC")
+    const items=await rows("SELECT p.id,EXISTS(SELECT 1 FROM settings WHERE key_name=CONCAT('product_demo_',p.id)) linked_demo,p.title,p.image,p.price,p.discount_price,p.view_count,p.seller_base_price,IF(COALESCE(p.file_path,'')<>'',1,0) has_file,p.slug,p.status,p.approval_status,p.seller_id,p.created_at,c.name cname,u.name sname,u.email semail FROM products p LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN users u ON u.id=p.seller_id WHERE p.id NOT IN (SELECT product_id FROM store_archived_products) ORDER BY p.sort_order,p.created_at DESC")
     for(const i of items)if(i.seller_id)i.earning=(i.seller_base_price||i.price)*(1-(+s.vendor_commission_percent||20)/100)
     const categories=await rows('SELECT id,name FROM categories ORDER BY name')
     const [edit]=p.edit?await rows("SELECT products.*,EXISTS(SELECT 1 FROM settings WHERE key_name=CONCAT('product_demo_',products.id)) linked_demo FROM products WHERE id=? AND id NOT IN (SELECT product_id FROM store_archived_products)",[p.edit]):[]
     const gallery=edit?await rows('SELECT id,image FROM product_images WHERE product_id=? ORDER BY sort_order,id',[p.edit]):[]
-    return {items,categories,edit:edit||null,gallery}
+    return {items,categories,demoTab:!!p.demoTab,edit:edit||null,gallery}
   }
   if(p.staff==='demos'){
     const data={categories:p.manage?[]:await rows("SELECT id,name FROM categories ORDER BY name"),items:p.manage?await demoItems():[],manage:!!p.manage}

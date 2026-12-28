@@ -135,9 +135,9 @@ const image=name=>/^https:\/\//i.test(name)?name:'/uploads/products/'+encodeURIC
 function Products({site}){
   const {items,csrf,categories,gallery=[]}=site,p=site.edit||{}
   const [query,set]=useState('')
-  const [tab,select]=useState(p.id?'product-form':'list')
+  const [tab,select]=useState(p.id?'product-form':site.demoTab?'demos':'list')
   useEffect(()=>{
-    const update=()=>select(location.hash==='#product-form'||p.id?'product-form':new URLSearchParams(location.search).get('vendor')==='pending'?'pending':'list')
+    const update=()=>select(location.hash==='#product-form'||p.id?'product-form':new URLSearchParams(location.search).get('view')==='demos'?'demos':new URLSearchParams(location.search).get('vendor')==='pending'?'pending':'list')
     update()
     window.addEventListener('hashchange',update)
     return ()=>window.removeEventListener('hashchange',update)
@@ -165,11 +165,13 @@ function Products({site}){
   }
   const waiting=i=>!!Number(i.seller_id)&&i.approval_status==='pending'
   const queue=items.filter(waiting)
-  const visible=(pending?queue:items).filter(i=>[i.title,i.cname,i.sname,i.slug].join(' ').toLowerCase().includes(query.toLowerCase()))
-  const tabs={list:'All Products ('+items.length+')',...(queue.length||pending?{pending:'Pending Approval ('+queue.length+')'}:{}),'product-form':p.id?'Edit Product':'Add Product'}
+  const demos=items.filter(i=>Number(i.linked_demo))
+  const regular=items.filter(i=>!Number(i.linked_demo))
+  const visible=(pending?queue:tab==='demos'?demos:regular).filter(i=>[i.title,i.cname,i.sname,i.slug].join(' ').toLowerCase().includes(query.toLowerCase()))
+  const tabs={list:'Regular Products ('+regular.length+')',demos:'Demo Products ('+demos.length+')',...(queue.length||pending?{pending:'Pending Approval ('+queue.length+')'}:{}),'product-form':p.id?'Edit Product':'Add Product'}
   return <><header className="admin-topbar"><h1>Products</h1><a className="btn btn-primary" href="/coder/products.php#product-form">+ Add Product</a></header>
     <nav className="stabs-wrap">
-      {Object.entries(tabs).map(([key,name])=><button key={key} className={'stab-btn '+(tab===key?'active':'')} onClick={()=>{select(key);history.replaceState(null,'',location.pathname+location.search+(key==='product-form'?'#product-form':''))}}>{name}</button>)}
+      {Object.entries(tabs).map(([key,name])=><button key={key} className={'stab-btn '+(tab===key?'active':'')} onClick={()=>{select(key);set('');history.replaceState(history.state,'',location.pathname+(key==='product-form'?(p.id?'?edit='+p.id:'')+'#product-form':key==='demos'?'?view=demos':key==='pending'?'?vendor=pending':''))}}>{name}</button>)}
     </nav>
     <section className="section-card" style={{display:tab==='product-form'?'none':'block'}}>
       <div className="catalog-heading"><h2>{tabs[tab]}</h2>
@@ -233,7 +235,7 @@ function Products({site}){
       {valid(p.file_path)?<a href={p.file_path} rel="noreferrer" target="_blank">Open existing file</a>:p.file_path&&<a href={'/coder/download_file.php?id='+p.id}>Download existing file</a>}
       <small>Upload a ZIP, RAR, 7z or PDF file, or enter an HTTPS download link.</small>
       </section></div>
-      <div className="listing-actions"><button className="btn btn-primary">Save product</button><a className="btn btn-outline" href="/coder/products.php">Cancel</a></div>
+      <div className="listing-actions"><button className="btn btn-primary">Save product</button><a className="btn btn-outline" href={p.linked_demo?"/coder/products.php?view=demos":"/coder/products.php"}>Cancel</a></div>
     </form></section></>
 }
 export default function Editors({site,section}){
