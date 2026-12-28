@@ -1,4 +1,3 @@
-import {newDemoId} from './demos.mjs'
 import {sellerFile} from './seller-file.mjs'
 import {rows,transaction} from './db.mjs'
 import {upload,uploadExtension} from './storage.mjs'
@@ -20,10 +19,10 @@ export async function removeListing(id,seller=null){
     return 'Product deleted.'
   })
 }
-export async function listing(res,b,files,seller=null,inline=false){
-  const back=seller?'/dashboard.php?tab=listings':'/admin/products.php'
+export async function listing(res,b,files,seller=null,inline=false,newDemo=null){
+  const back=newDemo?'/admin/demos.php':seller?'/dashboard.php?tab=listings':'/admin/products.php'
   const invalid=msg=>inline?res.status(422).json({ok:false,msg}):redirect(res,back,msg)
-  const id=Number(seller?b.edit_product:b.edit_id)||0
+  const id=newDemo?0:Number(seller?b.edit_product:b.edit_id)||0
   const title=b.title?.trim()
   const price=Number(seller?b.base_price:b.price)
   const discount=Number(b.discount_price)||null
@@ -44,7 +43,7 @@ export async function listing(res,b,files,seller=null,inline=false){
       if(!file)return invalid('The uploaded file could not be verified. Select it again.')
     }else file=seller&&id?null:await upload(product,'secure_downloads')||(!seller&&link(b.product_file_url))||null
     stage='thumbnail'
-    image=await upload(thumb,'products')||(!seller&&link(b.image_url))||null
+    image=newDemo?.thumbnail||await upload(thumb,'products')||(!seller&&link(b.image_url))||null
     stage='gallery'
     for(const f of pictures)gallery.push(await upload(f,'products'))
   }catch(error){
@@ -72,20 +71,23 @@ export async function listing(res,b,files,seller=null,inline=false){
     const fields=Object.keys(data).map(k=>k+'=?').join(',')
     const result=id?await q('UPDATE products SET '+fields+' WHERE id=? AND id NOT IN (SELECT product_id FROM store_archived_products)'+(seller?' AND seller_id=?':''),[...Object.values(data),id,...(seller?[seller]:[])]):await q('INSERT INTO products SET '+fields,Object.values(data))
     if(id&&seller&&!result.affectedRows)throw Error('Unavailable listing')
+    if(newDemo)await q('INSERT INTO settings(key_name,key_value) VALUES(?,?)',['product_demo_'+result.insertId,JSON.stringify(newDemo)])
     if(!seller||!id)for(const [index,img] of gallery.entries())await q('INSERT INTO product_images(product_id,image,sort_order) VALUES(?,?,?)',[id||result.insertId,img,index])
   })
+  if(newDemo)return redirect(res,'/admin/demos.php?view=manage','Demo and product added.')
   if(inline)return res.json({ok:true})
   redirect(res,back,seller?'Submitted for review.':'Product saved.')
 }
 export async function demo(req,res,b,files){
-  const id=b.action==='add'?newDemoId():Number(req.query.id)
-  if(!Number.isSafeInteger(id)||!id)return res.status(400).end()
+  const adding=b.action==='add'
+  const id=Number(req.query.id)
+  if(!Number.isSafeInteger(id)||adding!==(id===0))return res.status(400).end()
   const key='product_demo_'+id
   const list='/admin/demos.php?view=manage'
   if(!['delete_demo','add','edit'].includes(b.action))return res.status(400).end()
   if(b.action==='delete_demo')await rows('DELETE FROM settings WHERE key_name=?',[key])
   else{
-    const [old]=await rows('SELECT key_value FROM settings WHERE key_name=?',[key])
+    const [old]=adding?[]:await rows('SELECT key_value FROM settings WHERE key_name=?',[key])
     const previous=JSON.parse(old?.key_value||'{}')||{}
     const saved=!!(previous.user?.url||previous.admin?.url)
     if(saved!==(b.action==='edit'))return redirect(res,list,'Listing changed. Please reload.')
@@ -95,6 +97,14 @@ export async function demo(req,res,b,files){
     const name=String(b.display_name||'').trim()
     if(!name||name.length>120)return redirect(res,list,'Enter a demo name of up to 120 characters.')
     if(b['user[url]']&&!link(b['user[url]']))return redirect(res,list,'Enter a valid HTTPS registration link.')
+    if(adding){
+      const price=Number(b.price),discount=Number(b.discount_price)
+      if(!Number.isSafeInteger(price)||price<1||b.discount_price&&(!Number.isSafeInteger(discount)||discount<1||discount>=price))
+        return redirect(res,'/admin/demos.php','Enter a positive price and a lower optional discount price.')
+      const urls=[b.product_file_url,b.preview,...(b.gallery_image_urls||'').split(/\s+/)]
+      if(urls.some(url=>url&&(!link(url)||!URL.canParse(url)||url.length>255)))
+        return redirect(res,'/admin/demos.php','Use HTTPS image and download URLs up to 255 characters.')
+    }
     const thumbnail=await upload(files.thumbnail?.[0],'products')||(b.remove_thumbnail?null:previous.thumbnail)||null
     const data={display_name:name,published:b.published==='1',preview:link(b.preview),thumbnail}
     for(const role of ['user','admin']){
@@ -102,6 +112,7 @@ export async function demo(req,res,b,files){
       for(const k of ['login','password','label'])data[role][k]=b[role+'['+k+']']||''
     }
     data.user.publicCredentials=publicCredentials
+    if(adding)return listing(res,{...b,title:name,status:'active',demo_url:data.published?data.user.url:'',image_url:data.preview},files,null,false,data)
     if(previous.user?.url===data.user.url&&previous.health)data.health=previous.health
     if(old){
       const result=await rows('UPDATE settings SET key_value=? WHERE key_name=? AND key_value=?',[JSON.stringify(data),key,old.key_value])

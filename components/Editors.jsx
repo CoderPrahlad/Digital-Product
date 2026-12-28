@@ -101,6 +101,21 @@ function DemoEditor({site}){
         placeholder={key==='label'?roles[role]:key==='url'?'https://example.com/':'Optional'} value={draft[role]?.[key]||''}
         onChange={e=>set({...draft,[role]:{...draft[role],[key]:e.target.value}})}/></label>)}</div>
         <p className="de-notice">Login ID and password are optional and visible to everyone. Use only a limited demo account.</p></section>)}
+      {!manage?<section className="de-block" style={{display:'grid',gap:14}}>
+        <h2>Product for sale</h2>
+        <p>Saving creates an active product using the demo name and thumbnail. Public demo visibility is separate.</p>
+        <label>Price (₹)<input className="form-control" required name="price" type="number" min="1"/></label>
+        <label>Discount price (₹)<input className="form-control" name="discount_price" type="number" min="1"/></label>
+        <label>Category<select className="form-control" name="category_id"><option value="">Uncategorized</option>{site.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label>Short description<input className="form-control" name="short_desc" maxLength={255}/></label>
+        <label>Description<textarea className="form-control" name="description"/></label>
+        <label>Features (one per line)<textarea className="form-control" name="features"/></label>
+        <label>Gallery images<input className="form-control" type="file" multiple name="gallery_images[]" accept="image/jpeg,image/png,image/webp"/></label>
+        <label>Gallery HTTPS URLs (one per line)<textarea className="form-control" name="gallery_image_urls"/></label>
+        <label>Product file<input className="form-control" type="file" name="product_file" accept=".zip,.rar,.7z,.pdf"/></label>
+        <label>Product download URL (HTTPS)<input className="form-control" name="product_file_url" type="url" pattern="https://.*" maxLength={255}/></label>
+        <p>Without a file or download URL, add the file in Products for automatic delivery.</p>
+      </section>:p.id>0&&<a className="btn btn-outline" href={'/admin/products.php?edit='+p.id+'#product-form'}>Edit product and pricing</a>}
       </div>
       <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Demo preview</h2><span className="de-tag">{manage?'Editing':'Draft'}</span></div>
       <div className="de-cover"><span>&lt;/&gt;</span>{cover&&!bad&&<img key={cover} src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</div>
@@ -112,7 +127,7 @@ function DemoEditor({site}){
       <label>Thumbnail URL<input className="form-control" type="url" name="preview" maxLength={2048} value={draft.preview||''} onChange={e=>{failed(false);set({...draft,preview:e.target.value})}}/></label>
       {bad&&<p>Preview unavailable. Check the image or URL.</p>}
       <div className="de-buttons">{Object.keys(roles).map(role=>valid(draft[role]?.url)&&<span key={role}><a style={{color:'inherit'}} href={draft[role].url} target="_blank" rel="noopener noreferrer">{draft[role].label||roles[role]}</a></span>)}</div></div>
-      <div className="de-save"><button className="btn btn-primary btn-block">{manage?'Save changes':'Add demo'}</button><p>Enter an HTTPS user or admin link to save.</p></div></aside>
+      <div className="de-save"><button className="btn btn-primary btn-block">{manage?'Save changes':'Add demo and product'}</button><p>Enter an HTTPS user or admin link to save.</p></div></aside>
     </form>}
   </section>
 }

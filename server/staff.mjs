@@ -47,7 +47,7 @@ export async function staffData(p,s){
     return {items,categories,edit:edit||null,gallery}
   }
   if(p.staff==='demos'){
-    const data={items:p.manage?await demoItems():[],manage:!!p.manage}
+    const data={categories:p.manage?[]:await rows("SELECT id,name FROM categories ORDER BY name"),items:p.manage?await demoItems():[],manage:!!p.manage}
     return data
   }
   return {}
