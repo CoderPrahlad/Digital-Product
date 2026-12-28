@@ -33,6 +33,20 @@ test('form actions require a matching origin and CSRF token',()=>{
   }finally{if(alias===undefined)delete process.env.STORE_ALIAS_ORIGIN;else process.env.STORE_ALIAS_ORIGIN=alias
     if(old===undefined)delete process.env.STORE_URL;else process.env.STORE_URL=old}
 })
+test('production storefront accepts its own admin form with matching host and CSRF',()=>{
+  const old=process.env.VERCEL_ENV
+  process.env.VERCEL_ENV='production'
+  try{
+    const req={method:'POST',headers:{origin:'https://coderprahlad.vercel.app',host:'coderprahlad.vercel.app'},cookies:{store_csrf:'ok'}}
+    assert.ok(validPost(req,{csrf_token:'ok'}))
+    assert.ok(!validPost(req,{csrf_token:'wrong'}))
+    req.headers.host='example.invalid'
+    assert.ok(!validPost(req,{csrf_token:'ok'}))
+  }finally{
+    if(old===undefined)delete process.env.VERCEL_ENV
+    else process.env.VERCEL_ENV=old
+  }
+})
 test('supports existing Argon2id and PHP bcrypt accounts',async()=>{
   for(const encoded of [await hash('sample password'),(await bcrypt.hash('sample password',5)).replace('$2b$','$2y$')]){
     assert.ok(await matches('sample password',encoded))

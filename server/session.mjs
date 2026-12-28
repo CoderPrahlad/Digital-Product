@@ -15,7 +15,8 @@ export function csrf(req,res){
 }
 export function validOrigin(req){
   const source=req.headers.origin
-  if(!source||!(source===origin()||source===process.env.STORE_ALIAS_ORIGIN))return false
+  const productionDomain=process.env.VERCEL_ENV==='production'&&source==='https://coderprahlad.vercel.app'
+  if(!source||!(source===origin()||source===process.env.STORE_ALIAS_ORIGIN||productionDomain))return false
   return new URL(source).host===req.headers.host
 }
 export function validPost(req,body){
