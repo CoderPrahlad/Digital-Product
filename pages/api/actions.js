@@ -46,6 +46,7 @@ export default async function actions(req,res){
     const [a]=await rows('SELECT id,password FROM admins WHERE username=?',[String(b.username||'')])
     if(await limited('admin:'+String(b.username).toLowerCase())||!a||!await matches(b.password,a.password))return notice(res,'Login failed.','/admin/login.php')
     await signIn(res,a,true)
+    if(typeof b.review==='string'&&/^(approve|reject)-[a-f0-9]{32}$/.test(b.review))return res.redirect(303,'/admin/orders.php?review='+b.review)
     return res.redirect(303,'/admin/dashboard.php')
   }
   if(op==='staff-category'&&await current(req,true)){

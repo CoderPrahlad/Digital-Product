@@ -1,6 +1,7 @@
 import {privateFile} from './files.mjs'
 import {rows,transaction} from './db.mjs'
 import {random} from './session.mjs'
+import {annotateOrders} from './upi.mjs'
 const reads={
   orders:'SELECT o.id,o.order_ref,p.title,u.email,o.amount,o.payment_method,o.crypto_amount,o.utr_number,o.status,o.created_at FROM orders o JOIN products p ON p.id=o.product_id JOIN users u ON u.id=o.user_id ORDER BY o.id DESC',
   users:'SELECT id,name,email,role,created_at FROM users ORDER BY id DESC',
@@ -17,7 +18,11 @@ const fields=['site_name','site_tagline','whatsapp_number','tg_channel_url','yt_
 export async function management(page,s){
   if(page==='settings')return {fields:Object.fromEntries(fields.map(k=>[k,s[k]||'']))}
   if(!Object.hasOwn(reads,page))return null
-  return {records:await rows(reads[page]+' LIMIT 250')}
+  const relay=page==='orders'&&process.env.UPI_RELAY_SECRET?.length>=32
+  const sql=relay?reads.orders.replace('SELECT ', 'SELECT UNIX_TIMESTAMP(o.created_at)*1000 submitted, '):reads[page]
+  const records=await rows(sql+' LIMIT 250')
+  if(relay)await annotateOrders(records)
+  return {records}
 }
 export async function manage(b,s){
   const id=Number(b.id)

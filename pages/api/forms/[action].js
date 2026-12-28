@@ -13,12 +13,14 @@ export default async function form(req,res){
   const b=req.body
   if(!['login','register','forgot_password','reset_password','contact'].includes(action)||Object.values(b).some(v=>typeof v!=='string'))return res.status(400).end()
   const email=(b.email||'').trim().toLowerCase(),pass=b.password||'',name=b.name?.trim()||''
-  const fail=msg=>notice(res,msg,'/'+action+'.php')
+  const jsonContact=action==='contact'&&req.headers.accept==='application/json'
+  const fail=msg=>jsonContact?res.status(400).json({error:msg}):notice(res,msg,'/'+action+'.php')
   if((action!=='contact'||email)&&!emailOK(email))return fail('Enter a valid email address.')
   if(await limited(action+':'+email))return fail('Try again in 15 minutes.')
   if(action==='contact'){
     if(!name||!b.message?.trim()||b.website)return fail('Please check your message.')
     await rows('INSERT INTO messages(name,email,phone,subject,message) VALUES (?,?,?,?,?)',[name,email,b.phone||'',b.subject||'',b.message])
+    if(jsonContact)return res.status(201).json({sent:true})
     return notice(res,'Message received.','/contact.php')
   }
   if(await current(req))return res.redirect(303,'/dashboard.php')

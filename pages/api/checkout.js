@@ -3,6 +3,7 @@ import {current,valid,notice,random} from '../../server/session.mjs'
 import {transaction} from '../../server/db.mjs'
 import {quote} from '../../server/checkout.mjs'
 import {limited} from '../../server/auth.mjs'
+import {notifyPayment} from '../../server/telegram.mjs'
 export default async function checkout(req,res){
   if(await unavailable(req,res))return
   if(!valid(req))return res.status(403).end()
@@ -36,5 +37,6 @@ export default async function checkout(req,res){
     return true
   })
   if(!saved)return notice(res,'Could not submit. Check your reference and order total before retrying.','/checkout.php?product_id='+Number(id))
+  if(!crypto)await notifyPayment(ref)
   res.redirect(303,(crypto?'/usdt_checkout.php?ref=':'/success.php?ref=')+ref)
 }
