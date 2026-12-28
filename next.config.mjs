@@ -12,10 +12,10 @@ export default phase=>({
   async rewrites(){
     return {beforeFiles:[
       ...['wishlist','submit_review','get_usdt_rate','newsletter_subscribe','validate_coupon','create_razorpay_order','create_watchpays_order','create_usdt_order','submit_usdt','submit_manual','verify_payment'].map(name=>({source:'/api/'+name+'.php',destination:'/api/store/'+name})),
-      ...actions.map(name=>({source:'/'+name+'.php',destination:'/api/store/'+name.replace('/','-')})),
+      ...actions.map(name=>({source:'/'+name.replace(/^admin\//,'coder/')+'.php',destination:'/api/store/'+name.replace('/','-')})),
       {source:'/uploads/:folder/:image',destination:'/api/store/media/:folder/:image'},
       {source:'/index.php',destination:'/'},
-      ...['/admin','/admin/index.php'].map(source=>({source,destination:'/admin/dashboard.php'}))
+      ...['/coder','/coder/index.php'].map(source=>({source,destination:'/coder/dashboard.php'}))
     ],afterFiles:[],fallback:[]}
   }
 })

@@ -16,7 +16,7 @@ try{
   assert.equal((await rows("SELECT DATABASE() db"))[0].db,'devstore_react')
   for(const path of ['/','/demo.php','/search.php','/product.php?slug=femklm-a5bfae','/login.php','/register.php','/contact.php','/forgot_password.php'])assert.ok((await visit(path)).props.site,path)
   assert.ok((await visit('/dashboard.php')).location?.includes('login.php'))
-  assert.ok((await visit('/admin/dashboard.php')).location?.includes('login.php'))
+  assert.ok((await visit('/coder/dashboard.php')).location?.includes('login.php'))
   console.log('Public pages and guest redirects OK')
   for (const role of ['buyer','seller','admin']){
     cookie=''
@@ -25,19 +25,19 @@ try{
     const admin=role==='admin'
     const fixture=admin?await rows('INSERT INTO admins (username,password) VALUES (?,?)',[user,hash]):await rows('INSERT INTO users (name,email,password,role) VALUES (?,?,?,?)',[user,email,hash,role])
     try{
-      const {props}=await visit(admin?'/admin/login.php':'/login.php')
+      const {props}=await visit(admin?'/coder/login.php':'/login.php')
       const old=cookie
       const login=await visit(admin?'/staff-login.php':'/api/forms/login',{csrf_token:props.site.csrf,password,...(admin?{username:user,action:'login'}:{email})})
       assert.ok(login.location&&!login.location.includes('login.php'),role+' login failed')
       assert.ok(cookie&&cookie!==old,'session rotation')
-      const paths=admin?['/admin/dashboard.php','/admin/categories.php','/admin/demos.php?id=-1','/admin/products.php']:['/dashboard.php','/dashboard.php?tab=account','/dashboard.php?tab=referral',...(role==='seller'?['/dashboard.php?tab=earnings','/dashboard.php?tab=sell','/dashboard.php?tab=listings']:['/wishlist.php'])]
+      const paths=admin?['/coder/dashboard.php','/coder/categories.php','/coder/demos.php?id=-1','/coder/products.php']:['/dashboard.php','/dashboard.php?tab=account','/dashboard.php?tab=referral',...(role==='seller'?['/dashboard.php?tab=earnings','/dashboard.php?tab=sell','/dashboard.php?tab=listings']:['/wishlist.php'])]
       for(const path of paths){
         const {props}=await visit(path)
         assert.ok(props && (admin?props.site.admin:props.site.role===role),role+' '+path)
         assert.ok(!JSON.stringify(props).includes(hash))
       }
-      if(!admin)assert.ok((await visit('/admin/dashboard.php')).location?.includes('login.php'))
-      await visit(admin?'/admin/logout.php':'/logout.php')
+      if(!admin)assert.ok((await visit('/coder/dashboard.php')).location?.includes('login.php'))
+      await visit(admin?'/coder/logout.php':'/logout.php')
       if(role==='buyer'){
         const token=randomUUID(),replacement=randomUUID()
         await rows("INSERT INTO password_resets (email,token_hash,expires_at) VALUES (?,?,DATE_ADD(NOW(),INTERVAL 1 DAY))",[email,createHash('sha256').update(token).digest('hex')])

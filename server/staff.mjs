@@ -60,14 +60,14 @@ export async function staffAction(req,res,action,b,files){
       await q('DELETE FROM categories WHERE id=?',[b.id])
     })
     else if(b.name?.trim())await rows(b.action==='add'?'INSERT INTO categories(name) VALUES(?)':'UPDATE categories SET name=? WHERE id=?',b.action==='add'?[b.name.trim()]:[b.name.trim(),b.id])
-    return redirect(res,'/admin/categories.php','Categories updated.')
+    return redirect(res,'/coder/categories.php','Categories updated.')
   }
   if(action==='staff-product'){
-    if(b.delete)return redirect(res,'/admin/products.php',await removeListing(b.delete))
+    if(b.delete)return redirect(res,'/coder/products.php',await removeListing(b.delete))
     else if(b.delete_image)await rows('DELETE FROM product_images WHERE id=? AND product_id=?',[b.delete_image,b.pid])
     else if(b.approve_vendor||b.reject_vendor)await rows('UPDATE products SET approval_status=?,status=?,reject_reason=? WHERE id=? AND seller_id IS NOT NULL AND id NOT IN (SELECT product_id FROM store_archived_products)',[b.approve_vendor?'approved':'rejected',b.approve_vendor?'active':'inactive',b.reject_reason||'',b.approve_vendor||b.reject_vendor])
     else return listing(res,b,files)
-    return redirect(res,'/admin/products.php')
+    return redirect(res,'/coder/products.php')
   }
   res.status(404).end()
 }

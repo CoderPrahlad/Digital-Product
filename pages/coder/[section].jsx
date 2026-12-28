@@ -16,7 +16,7 @@ export async function getServerSideProps({req,res,query,params}){
     fm:+query.fm>=1&&+query.fm<=12?Math.trunc(query.fm):null,fy:+query.fy>=2000&&+query.fy<=2100?Math.trunc(query.fy):null})
   const review=['login','orders'].includes(section)&&validReview(query.review)?query.review:''
   const suffix=review?'?review='+review:''
-  if(site.admin===(section==='login'))return {redirect:{destination:site.admin?(review?'/admin/orders.php'+suffix:'/admin/dashboard.php'):'/admin/login.php'+suffix,permanent:false}}
+  if(site.admin===(section==='login'))return {redirect:{destination:site.admin?(review?'/coder/orders.php'+suffix:'/coder/dashboard.php'):'/coder/login.php'+suffix,permanent:false}}
   site.review=review
   if(site.admin&&review){
     const [decision,tag]=review.split('-')
@@ -55,16 +55,16 @@ export default function Admin({site,section}){
     <svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5H5a2 2 0 0 0 0 4h16v11H5a2 2 0 0 1-2-2V7M21 12h-5a2 2 0 0 0 0 4h5"/></svg>,
     icons[8],icons[9]]
   const groups={1:'Catalog',5:'Commerce',8:'Management'}
-  return <div className="admin-layout">{head}<div className="admin-mobile-bar"><a href="/admin/dashboard.php" className="logo">⚡ {site.site}</a><button className="admin-hamburger" aria-expanded={open} aria-label="Menu" onClick={()=>set(!open)}>☰</button></div>
+  return <div className="admin-layout">{head}<div className="admin-mobile-bar"><a href="/coder/dashboard.php" className="logo">⚡ {site.site}</a><button className="admin-hamburger" aria-expanded={open} aria-label="Menu" onClick={()=>set(!open)}>☰</button></div>
     {open&&<div className="admin-sidebar-overlay open" onClick={()=>set(false)}/>}
     <aside id="adminSidebar" className={'admin-sidebar'+(open?' open ac-open':'')}>
-    <button className="btn ac-menu" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/admin/dashboard.php">⚡ {site.site}</a>
+    <button className="btn ac-menu" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/coder/dashboard.php">⚡ {site.site}</a>
     <div className="panel-label">Overview</div><nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Coupons','Payouts','Analytics','Settings'].map((name,i)=><Fragment key={name}>
-    {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={'/admin/'+name.toLowerCase()+'.php'}>{navIcons[i]}<span>{name}</span></a>
+    {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={'/coder/'+name.toLowerCase()+'.php'}>{navIcons[i]}<span>{name}</span></a>
     </Fragment>)}</nav>
     <div style={{marginTop:'auto',paddingTop:20,borderTop:'1px solid var(--border)',position:'sticky',bottom:0,background:'var(--bg2)',paddingBottom:8}}>
       <a href="/" target="_blank" rel="noopener" style={{display:'block',padding:'8px 12px',color:'var(--muted)',fontSize:13}}>{icons[10]}<span>View Site</span></a>
-      <a href="/admin/logout.php" style={{display:'block',padding:'8px 12px',color:'var(--danger)',fontSize:13}}>{icons[11]}<span>Logout</span></a>
+      <a href="/coder/logout.php" style={{display:'block',padding:'8px 12px',color:'var(--danger)',fontSize:13}}>{icons[11]}<span>Logout</span></a>
     </div>
     </aside><main className="admin-main">{alerts}
     {site.records?<Management site={site} section={section}/>:section==='categories'?<Categories site={site}/>:section==='dashboard'?<Overview d={site.metrics}/>:<Editors site={site} section={section}/>}</main></div>

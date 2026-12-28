@@ -34,7 +34,7 @@ export default function Settings({site,token}){
   const values={...site.records[0],site_url:site.records[0].site_url||site.siteOrigin}
   function panel(title,names,button,action='save'){
     return <section className="section-card"><h3>{title}</h3>
-      <form method="post" action="/admin/manage.php">{token}
+      <form method="post" action="/coder/manage.php">{token}
         <input type="hidden" name="tab" value={tab}/><input type="hidden" name="action" value={action}/>
         {names.split(' ').map(name=><Field key={name} name={name} values={values}/>)}
         <button className="btn btn-primary">{button}</button>
@@ -71,14 +71,14 @@ export default function Settings({site,token}){
         {panel('Marketplace Fees','vendor_buyer_fee_percent vendor_commission_percent','Save Fees')}
       </>}
       {tab==='newsletter'&&<>
-        <section className="section-card"><h3>📬 Newsletter Subscribers</h3><p>{site.subscribers.active} active · {site.subscribers.total} total</p><a className="btn btn-primary" href="/admin/newsletter.php">Manage Subscribers</a></section>
+        <section className="section-card"><h3>📬 Newsletter Subscribers</h3><p>{site.subscribers.active} active · {site.subscribers.total} total</p><a className="btn btn-primary" href="/coder/newsletter.php">Manage Subscribers</a></section>
         <section className="section-card"><h3>&#8505; Auto-Email Triggers</h3><p>Configure SMTP for password reset links and order delivery emails.</p></section>
       </>}
       {tab==='gateways'&&<>
-        <section className="section-card"><h3>💳 Payment Gateways</h3><a className="btn btn-primary" href="/admin/gateways.php">Manage Gateways</a></section>
+        <section className="section-card"><h3>💳 Payment Gateways</h3><a className="btn btn-primary" href="/coder/gateways.php">Manage Gateways</a></section>
         <section className="section-card"><h3>&#128179; Supported Gateways</h3><p>Razorpay, WatchPays, manual UPI and USDT.</p></section>
       </>}
     </div>
-    <nav className="manage-between" aria-label="Other tools">{['Coupons','Reviews','Payouts','Messages','Newsletter'].map(name=><a key={name} className="btn btn-outline btn-sm" href={'/admin/'+name.toLowerCase()+'.php'}>{name}</a>)}</nav>
+    <nav className="manage-between" aria-label="Other tools">{['Coupons','Reviews','Payouts','Messages','Newsletter'].map(name=><a key={name} className="btn btn-outline btn-sm" href={'/coder/'+name.toLowerCase()+'.php'}>{name}</a>)}</nav>
   </>
 }

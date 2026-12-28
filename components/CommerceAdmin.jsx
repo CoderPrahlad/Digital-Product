@@ -13,7 +13,7 @@ function GatewayForm({item,token,cancel}){
         defaultValue={same&&!secret?item[name]||'':''} placeholder={secret&&same?'Leave blank to keep existing secret':placeholder}/></div>
   }
   return <section className="section-card gateway-editor"><h3>{item.id?'Edit Gateway':'Add New Gateway'}</h3>
-    <form method="post" action="/admin/manage.php">{token}<input type="hidden" name="id" value={item.id||0}/>
+    <form method="post" action="/coder/manage.php">{token}<input type="hidden" name="id" value={item.id||0}/>
       <div className="form-row">
         <div className="form-group"><label htmlFor="gateway-name">Gateway Name *</label><input id="gateway-name" className="form-control" name="name" required defaultValue={item.name||''} placeholder="Gateway name"/></div>
         <div className="form-group"><label htmlFor="gateway-type">Gateway Type *</label><select id="gateway-type" className="form-control" name="type" value={type} onChange={e=>set(e.target.value)}>{Object.entries(types).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div>
@@ -32,8 +32,8 @@ export function Gateways({site,token}){
     <tbody>{site.records.map(g=><tr key={g.id}>
       <td><strong>{g.name}</strong></td><td><strong style={{fontSize:12,textTransform:'uppercase'}}>{names[g.type]||g.type}</strong></td>
       <td className="gateway-detail">{['upi','crypto'].includes(g.type)?g.upi_id:g.key_id}{g.type==='crypto'&&' · '+g.upi_name}</td>
-      <td><form method="post" action="/admin/manage.php">{token}<input type="hidden" name="id" value={g.id}/><button className={'btn btn-sm '+(+g.enabled?'btn-success':'btn-outline')} name="action" value="toggle">{+g.enabled?'✅ Enabled':'Disabled'}</button></form></td>
-      <td><form method="post" action="/admin/manage.php">{token}<input type="hidden" name="id" value={g.id}/>
+      <td><form method="post" action="/coder/manage.php">{token}<input type="hidden" name="id" value={g.id}/><button className={'btn btn-sm '+(+g.enabled?'btn-success':'btn-outline')} name="action" value="toggle">{+g.enabled?'✅ Enabled':'Disabled'}</button></form></td>
+      <td><form method="post" action="/coder/manage.php">{token}<input type="hidden" name="id" value={g.id}/>
         <button type="button" className="btn btn-sm btn-outline" onClick={()=>{edit(g);document.querySelector('.gateway-editor').scrollIntoView({block:'start'})}}>Edit</button> <button name="action" value="delete" className="btn btn-sm btn-danger">Delete</button></form></td>
     </tr>)}</tbody></table></div>
     <Pager site={site}/>
@@ -85,7 +85,7 @@ function PaymentProof({file}){
 }
 function OrderDetails({site,token}){
   const o=site.order
-  const back=<a className="btn btn-outline btn-sm" href="/admin/orders.php">← Back to Orders</a>
+  const back=<a className="btn btn-outline btn-sm" href="/coder/orders.php">← Back to Orders</a>
   if(!o)return <div className="admin-topbar"><h1>Order not found</h1>{back}</div>
   const paid=['paid','delivered'].includes(o.status)
   const date=new Date(String(o.created_at).slice(0,16).replace(' ','T')+':00Z')
@@ -100,7 +100,7 @@ function OrderDetails({site,token}){
   function action(value,title,warning){
     const danger=['delete','refund','reject'].includes(value)
     const button='btn btn-block '+(danger?'btn-danger':value==='approve'?'btn-success':'btn-outline')
-    return <form method="post" action="/admin/manage.php">{token}
+    return <form method="post" action="/coder/manage.php">{token}
       <input type="hidden" name="id" value={o.id}/><input type="hidden" name="order_ref" value={o.order_ref}/>
       <input type="hidden" name="detail" value="1"/><input type="hidden" name="status" value={o.status}/>
       <input type="hidden" name="action" value={value}/>
@@ -120,7 +120,7 @@ function OrderDetails({site,token}){
       </section>
       <section className="section-card order-controls"><h3>Actions</h3>
         {paid?<><div className="alert alert-success">Payment verified. {o.status==='delivered'||+o.email_sent?'File delivered.':'Delivery email not confirmed.'}</div>
-          <a className="btn btn-outline btn-sm btn-block" href={'/admin/download_file.php?id='+o.product_id} target="_blank" rel="noreferrer">Test Download Link</a>
+          <a className="btn btn-outline btn-sm btn-block" href={'/coder/download_file.php?id='+o.product_id} target="_blank" rel="noreferrer">Test Download Link</a>
           {action('resend','📧 Resend Delivery Email')}
           {action('refund','↩️ Cancel Order & Refund','Credit ₹'+o.amount+' to the customer’s store wallet and revoke download access?')}
         </>:o.status==='pending'?<>

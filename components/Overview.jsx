@@ -11,7 +11,7 @@ export function Line({labels,values}){
     {values.map((v,i)=><g key={i}><circle cx={42+i*step} cy={y(v)} r="3" fill="#818cf8"><title>{`${labels[i]} · ${v}`}</title></circle>{i%Math.ceil(values.length/6)===0&&<text x={42+i*step} y="200" textAnchor="middle" fill="currentColor" fontSize="11">{labels[i]}</text>}</g>)}</svg>
 }
 function Panel({title,href,children}){
-  return <section className="cc"><div className="cc-title">{href&&<a style={{float:'right',fontSize:12}} href={'/admin/'+href+'.php'}>View All</a>}{title}</div>{children}</section>
+  return <section className="cc"><div className="cc-title">{href&&<a style={{float:'right',fontSize:12}} href={'/coder/'+href+'.php'}>View All</a>}{title}</div>{children}</section>
 }
 function Revenue({today}){
   const [days,set]=useState(30),[offset,move]=useState(0),[series,show]=useState(null)
@@ -20,7 +20,7 @@ function Revenue({today}){
   useEffect(()=>{
     const controller=new AbortController()
     show(null)
-    fetch('/admin/dashboard_chart.php?start='+start+'&end='+end,{signal:controller.signal}).then(r=>r.json()).then(s=>show(s.labels?s:false)).catch(e=>{if(e.name!=='AbortError')show(false)})
+    fetch('/coder/dashboard_chart.php?start='+start+'&end='+end,{signal:controller.signal}).then(r=>r.json()).then(s=>show(s.labels?s:false)).catch(e=>{if(e.name!=='AbortError')show(false)})
     return ()=>controller.abort()
   },[start,end])
   return <Panel title="Revenue Overview"><div className="ac-period"><button aria-label="Previous period" onClick={()=>move(offset+days)}>‹</button><select value={days} onChange={e=>{set(+e.target.value);move(0)}}>{[30,60,120,180].map(n=><option value={n} key={n}>Last {n} Days</option>)}</select><button aria-label="Next period" disabled={!offset} onClick={()=>move(offset-days)}>›</button></div>
@@ -40,7 +40,7 @@ export default function Overview({d}){
   useEffect(()=>{
     const c=new AbortController()
     setSales(null)
-    fetch('/admin/dashboard_chart.php?type=sales&month='+m+'&year='+year,{signal:c.signal})
+    fetch('/coder/dashboard_chart.php?type=sales&month='+m+'&year='+year,{signal:c.signal})
       .then(r=>r.json()).then(s=>setSales(typeof s.month==='number'?s.month:false))
       .catch(e=>{if(e.name!=='AbortError')setSales(false)})
     return ()=>c.abort()
@@ -57,7 +57,7 @@ export default function Overview({d}){
     </form></header>
     {[0,5].map(start=><div className="ds-grid5" key={start}>{metrics.slice(start,start+5).map(([label,val,n,icon],i)=><div className="ds-card" key={label}>
     <div className="ds-icon" style={{background:'#8080ff21',color:['#b69bfa','#2dd4bf','#60a5fa','#fbbf24','#22d3ee'][i]}}>{icons[icon]}</div><div className="ds-body"><div className="ds-label">{label}</div><div className="ds-val">{val}</div>
-    {typeof n==='number'?<span className={'badge '+(n<0?'down':'up')}>{n}% vs last month</span>:start?<a className="ds-link" href={'/admin/orders.php?status='+n}>View all →</a>:<span className="badge info">{n}</span>}</div></div>)}</div>)}
+    {typeof n==='number'?<span className={'badge '+(n<0?'down':'up')}>{n}% vs last month</span>:start?<a className="ds-link" href={'/coder/orders.php?status='+n}>View all →</a>:<span className="badge info">{n}</span>}</div></div>)}</div>)}
     <div className="row3"><Revenue today={d.today}/><Panel title="Order Status Distribution"><Ring value={d.totalOrders} label="Total Orders" background={stops.length?'conic-gradient('+stops.join(',')+')':null}/>
     {d.statusLabels.map((s,i)=><div key={s} style={{color:d.statusColors[i]}}>{s} · {d.statusData[i]}</div>)}{!stops.length&&<p className="report-note">No orders in this period</p>}</Panel>
     <Panel title="Sales Overview"><div className="ac-period"><button aria-label="Previous month" onClick={()=>month(offset+1)}>‹</button>{months[m-1]} {year}<button aria-label="Next month" disabled={!offset} onClick={()=>month(offset-1)}>›</button></div>

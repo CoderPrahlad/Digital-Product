@@ -18,7 +18,7 @@ function DemoEditor({site}){
   const [selected,select]=useState(manage?null:{id:0,title:'',published:true})
   const p=selected
   const demo=p?.demo||{}
-  const home='/admin/demos.php'
+  const home='/coder/demos.php'
   const list=home+'?view=manage'
   const [draft,set]=useState(demo)
   const [bad,failed]=useState(false)
@@ -115,7 +115,7 @@ function DemoEditor({site}){
         <label>Product file<input className="form-control" type="file" name="product_file" accept=".zip,.rar,.7z,.pdf"/></label>
         <label>Product download URL (HTTPS)<input className="form-control" name="product_file_url" type="url" pattern="https://.*" maxLength={255}/></label>
         <p>Without a file or download URL, add the file in Products for automatic delivery.</p>
-      </section>:p.id>0&&<a className="btn btn-outline" href={'/admin/products.php?edit='+p.id+'#product-form'}>Edit product and pricing</a>}
+      </section>:p.id>0&&<a className="btn btn-outline" href={'/coder/products.php?edit='+p.id+'#product-form'}>Edit product and pricing</a>}
       </div>
       <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Demo preview</h2><span className="de-tag">{manage?'Editing':'Draft'}</span></div>
       <div className="de-cover"><span>&lt;/&gt;</span>{cover&&!bad&&<img key={cover} src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</div>
@@ -163,7 +163,7 @@ function Products({site}){
   const queue=items.filter(waiting)
   const visible=(pending?queue:items).filter(i=>[i.title,i.cname,i.sname,i.slug].join(' ').toLowerCase().includes(query.toLowerCase()))
   const tabs={list:'All Products ('+items.length+')',...(queue.length||pending?{pending:'Pending Approval ('+queue.length+')'}:{}),'product-form':p.id?'Edit Product':'Add Product'}
-  return <><header className="admin-topbar"><h1>Products</h1><a className="btn btn-primary" href="/admin/products.php#product-form">+ Add Product</a></header>
+  return <><header className="admin-topbar"><h1>Products</h1><a className="btn btn-primary" href="/coder/products.php#product-form">+ Add Product</a></header>
     <nav className="stabs-wrap">
       {Object.entries(tabs).map(([key,name])=><button key={key} className={'stab-btn '+(tab===key?'active':'')} onClick={()=>{select(key);history.replaceState(null,'',location.pathname+location.search+(key==='product-form'?'#product-form':''))}}>{name}</button>)}
     </nav>
@@ -206,13 +206,13 @@ function Products({site}){
       {preview&&<img alt="Thumbnail" src={preview} style={{maxWidth:'100%',height:110,objectFit:'contain'}}/>}
       {field('image','Thumbnail','file',{accept:'.jpg,.jpeg,.png,.webp',onChange:e=>{if(preview.startsWith('blob:'))URL.revokeObjectURL(preview);if(e.target.files[0])show(URL.createObjectURL(e.target.files[0]))}})}
       {field('image_url','Thumbnail URL','url')}
-      {valid(p.file_path)?<a href={p.file_path} rel="noreferrer" target="_blank">Open existing file</a>:p.file_path&&<a href={'/admin/download_file.php?id='+p.id}>Download existing file</a>}
+      {valid(p.file_path)?<a href={p.file_path} rel="noreferrer" target="_blank">Open existing file</a>:p.file_path&&<a href={'/coder/download_file.php?id='+p.id}>Download existing file</a>}
       {field('product_file','Product file','file',{accept:'.zip,.rar,.7z,.pdf'})}
       {field('product_file_url','Download URL','url',{defaultValue:valid(p.file_path)?p.file_path:''})}
       {gallery.map(g=><div key={g.id}><img loading="lazy" decoding="async" alt="" src={image(g.image)} width="80"/>{command('delete_image',g.id,'Remove image',{pid:p.id})}</div>)}
       {field('gallery_images[]','Gallery images','file',{multiple:true,accept:'.jpg,.jpeg,.png,.webp'})}
       {field('gallery_image_urls','Gallery URLs (one per line)','textarea')}</section></div>
-      <div className="listing-actions"><button className="btn btn-primary">Save product</button><a className="btn btn-outline" href="/admin/products.php">Cancel</a></div>
+      <div className="listing-actions"><button className="btn btn-primary">Save product</button><a className="btn btn-outline" href="/coder/products.php">Cancel</a></div>
     </form></section></>
 }
 export default function Editors({site,section}){

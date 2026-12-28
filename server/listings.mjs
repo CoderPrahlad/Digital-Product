@@ -20,7 +20,7 @@ export async function removeListing(id,seller=null){
   })
 }
 export async function listing(res,b,files,seller=null,inline=false,newDemo=null){
-  const back=newDemo?'/admin/demos.php':seller?'/dashboard.php?tab=listings':'/admin/products.php'
+  const back=newDemo?'/coder/demos.php':seller?'/dashboard.php?tab=listings':'/coder/products.php'
   const invalid=msg=>inline?res.status(422).json({ok:false,msg}):redirect(res,back,msg)
   const id=newDemo?0:Number(seller?b.edit_product:b.edit_id)||0
   const title=b.title?.trim()
@@ -74,7 +74,7 @@ export async function listing(res,b,files,seller=null,inline=false,newDemo=null)
     if(newDemo)await q('INSERT INTO settings(key_name,key_value) VALUES(?,?)',['product_demo_'+result.insertId,JSON.stringify(newDemo)])
     if(!seller||!id)for(const [index,img] of gallery.entries())await q('INSERT INTO product_images(product_id,image,sort_order) VALUES(?,?,?)',[id||result.insertId,img,index])
   })
-  if(newDemo)return redirect(res,'/admin/demos.php?view=manage','Demo and product added.')
+  if(newDemo)return redirect(res,'/coder/demos.php?view=manage','Demo and product added.')
   if(inline)return res.json({ok:true})
   redirect(res,back,seller?'Submitted for review.':'Product saved.')
 }
@@ -83,7 +83,7 @@ export async function demo(req,res,b,files){
   const id=Number(req.query.id)
   if(!Number.isSafeInteger(id)||adding!==(id===0))return res.status(400).end()
   const key='product_demo_'+id
-  const list='/admin/demos.php?view=manage'
+  const list='/coder/demos.php?view=manage'
   if(!['delete_demo','add','edit'].includes(b.action))return res.status(400).end()
   if(b.action==='delete_demo')await rows('DELETE FROM settings WHERE key_name=?',[key])
   else{
@@ -100,10 +100,10 @@ export async function demo(req,res,b,files){
     if(adding){
       const price=Number(b.price),discount=Number(b.discount_price)
       if(!Number.isSafeInteger(price)||price<1||b.discount_price&&(!Number.isSafeInteger(discount)||discount<1||discount>=price))
-        return redirect(res,'/admin/demos.php','Enter a positive price and a lower optional discount price.')
+        return redirect(res,'/coder/demos.php','Enter a positive price and a lower optional discount price.')
       const urls=[b.product_file_url,b.preview,...(b.gallery_image_urls||'').split(/\s+/)]
       if(urls.some(url=>url&&(!link(url)||!URL.canParse(url)||url.length>255)))
-        return redirect(res,'/admin/demos.php','Use HTTPS image and download URLs up to 255 characters.')
+        return redirect(res,'/coder/demos.php','Use HTTPS image and download URLs up to 255 characters.')
     }
     const thumbnail=await upload(files.thumbnail?.[0],'products')||(b.remove_thumbnail?null:previous.thumbnail)||null
     const data={display_name:name,published:b.published==='1',preview:link(b.preview),thumbnail}

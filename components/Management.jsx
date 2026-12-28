@@ -59,7 +59,7 @@ function cell(k,r){
   return String(v)
 }
 function Editor({section,item={},token}){
-  return <form method="post" action="/admin/manage.php">
+  return <form method="post" action="/coder/manage.php">
     {token}<input type="hidden" name="id" value={item.id||0}/>
     <div className="form-row">{fields[section].map(k=><div key={k} className="form-group"><label htmlFor={k}>{label(k)}</label>
       {k==='type'?<select className="form-control" id={k} name={k} defaultValue={item[k]}>
@@ -72,14 +72,14 @@ function Editor({section,item={},token}){
   </form>
 }
 function Actions({section,item,token,edit}){
-  if(section==='vendors')return <a className="btn btn-primary btn-sm" href={'/admin/user_view.php?id='+item.id}>Manage &rarr;</a>
-  if(section==='users')return <a className="btn btn-outline btn-sm" href={'/admin/user_view.php?id='+item.id}>View</a>
-  if(section==='marketplace')return <a className="btn btn-outline btn-sm" href={'/admin/products.php?edit='+item.id+'#product-form'}>View Product</a>
+  if(section==='vendors')return <a className="btn btn-primary btn-sm" href={'/coder/user_view.php?id='+item.id}>Manage &rarr;</a>
+  if(section==='users')return <a className="btn btn-outline btn-sm" href={'/coder/user_view.php?id='+item.id}>View</a>
+  if(section==='marketplace')return <a className="btn btn-outline btn-sm" href={'/coder/products.php?edit='+item.id+'#product-form'}>View Product</a>
   let buttons=commands[section]||[]
   if(section==='orders')buttons=item.status==='pending'?(item.payment_method==='razorpay'?['reject']:['approve','reject']):['paid','delivered'].includes(item.status)?['resend','refund']:[]
   if(section==='payouts'&&item.status!=='pending')buttons=[]
   if(!buttons.length)return '—'
-  return <form className="manage-actions" method="post" action="/admin/manage.php">
+  return <form className="manage-actions" method="post" action="/coder/manage.php">
     {token}<input type="hidden" name="id" value={item.id}/><input type="hidden" name="order_ref" value={item.order_ref||''}/>
     {section==='gateways'&&<button type="button" className="btn btn-sm btn-outline" onClick={()=>edit(item)}>Edit</button>}
     {['orders','payouts'].includes(section)&&<input name="note" className="form-control" aria-label="Note" placeholder="Note" onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}/>}
@@ -108,9 +108,9 @@ function Table({section,rows,token,edit}){
 }
 function Profile({site,token}){
   const u=site.records[0]
-  if(!u)return <a href="/admin/users.php">Back to users</a>
+  if(!u)return <a href="/coder/users.php">Back to users</a>
   const paid=site.orders.filter(o=>['paid','delivered'].includes(o.status))
-  return <><div className="admin-topbar"><h1>User: {u.name}</h1><a href="/admin/users.php" className="btn btn-outline">← Users</a></div>
+  return <><div className="admin-topbar"><h1>User: {u.name}</h1><a href="/coder/users.php" className="btn btn-outline">← Users</a></div>
     <div className="s2col"><section className="section-card"><h3>Profile</h3><Editor section="user_view" item={u} token={token}/></section>
     <section className="section-card"><h3>Summary</h3>{Object.entries({Role:badge(u.role),Joined:cell('joined',u),'Paid orders':paid.length,'Total spent':money(paid.reduce((sum,o)=>sum+Number(o.amount),0)),'Wallet balance':money(u.wallet_balance)}).map(([k,v])=><div className="summary-row" key={k}>{k}<b>{v}</b></div>)}</section></div>
     <section className="section-card"><h3>Order History</h3><Table section="history" rows={site.orders}/></section>
@@ -129,7 +129,7 @@ function Marketplace({site}){
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={['M15 21v-2a6 6 0 00-12 0v2M9 3a4 4 0 100 8 4 4 0 100-8M16 4a4 4 0 010 7M17 14q5 1 5 7','M5 4h14M5 9h14M6 4h4a5 5 0 010 10H6l8 8',n?'M12 6v6l4 2M22 12a10 10 0 11-20 0 10 10 0 0120 0':'M8 12l3 3 6-7M22 12a10 10 0 11-20 0 10 10 0 0120 0','M2 3h4l3 13h10l3-10H7M11 20a1 1 0 11-2 0 1 1 0 012 0M20 20a1 1 0 11-2 0 1 1 0 012 0'][i]}/></svg></div><div><h3>{n}</h3><p>{['Total Vendors','Total Unpaid',n?'Pending':'All caught up!','Total Sales'][i]}</p></div></div>)}</div>
     <nav className="stabs-wrap">{tabs.map((name,i)=>(i===2||lists[i].length>0)&&<button key={name} className={'stab-btn'+(tab===i?' active':'')} onClick={()=>set(i)}>{name} ({lists[i].length})</button>)}</nav>
     <section className="section-card"><h3>{tabs[tab]} ({lists[tab].length})</h3>
-      {tab===1&&<a className="btn btn-primary btn-sm" href="/admin/products.php?vendor=pending">Review seller listings</a>}
+      {tab===1&&<a className="btn btn-primary btn-sm" href="/coder/products.php?vendor=pending">Review seller listings</a>}
       <Table section={['payouts','marketplace','vendors'][tab]} rows={lists[tab]} token={<><input type="hidden" name="csrf_token" value={site.csrf}/><input type="hidden" name="section" value={tab===0?'payouts':'marketplace'}/></>}/>
     </section>
   </>
