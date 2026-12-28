@@ -40,6 +40,10 @@ function DemoEditor({site}){
     setLocal(file?URL.createObjectURL(file):'')
     if(file)setRemove(false)
   }
+  const [price,setPrice]=useState('')
+  const [discount,setDiscount]=useState('')
+  const publicDemo=draft.published??p?.published
+  const amount=+discount>0&&+discount<+price?+discount:+price
   const roles={user:'User Demo',admin:'Admin Demo'}
   const fields={user:{url:'Registration or login link',login:'Login ID',password:'Demo password'},admin:{url:'Admin login link',login:'Login ID',password:'Demo password',label:'Button text'}}
   const [query,setQuery]=useState('')
@@ -74,7 +78,7 @@ function DemoEditor({site}){
             <form className="dm-form" method="post" action={'/staff-demo.php?id='+i.id}
           onSubmit={e=>{if(!confirm('Delete demo '+(i.demo.display_name||i.title)+'?'))e.preventDefault()}}>
           <input type="hidden" name="csrf_token" value={site.csrf}/>
-          <button type="button" onClick={()=>{select(i);set({...i.demo,display_name:i.title});window.scrollTo(0,0)}}>Edit</button>
+          <button type="button" onClick={()=>{select(i);set({...i.demo,display_name:i.title,published:i.published});window.scrollTo(0,0)}}>Edit</button>
           <button className="dm-delete" name="action" value="delete_demo">Delete</button>
         </form>
           </div>
@@ -91,43 +95,54 @@ function DemoEditor({site}){
     {p&&<form className="de-layout" encType="multipart/form-data" method="post" autoComplete="off" action={'/staff-demo.php?id='+p.id}>
       <input type="hidden" name="action" value={manage?'edit':'add'}/>
       <input name="csrf_token" type="hidden" value={site.csrf}/>
-      <div className="de-fields"><section className="de-block"><label>Demo name<input required className="form-control" name="display_name" maxLength={120} placeholder="Enter demo name" value={draft.display_name||''} onChange={e=>set({...draft,display_name:e.target.value})}/></label>
-        <label style={{marginTop:14}}><input type="checkbox" name="published" value="1" defaultChecked={p.published}/> Show on public demos</label>
-        <p>Two failed registration link checks hide the demo until the link works again.</p></section>
-        {Object.keys(roles).map(role=><section key={role} className="de-block"><div className="de-row"><h2>{roles[role]}</h2>
+      <div className="de-fields">
+      <section className="de-block de-wide de-identity">
+        <div className="de-row"><h2><span className="de-icon">01</span>Demo details</h2>
+          <label className="de-switch"><input type="checkbox" name="published" value="1" checked={!!publicDemo} onChange={e=>set({...draft,published:e.target.checked})}/>Show on public demos</label>
+        </div>
+        <label>Demo name<input required className="form-control" name="display_name" maxLength={120} placeholder="Enter demo name" value={draft.display_name||''} onChange={e=>set({...draft,display_name:e.target.value})}/></label>
+
+      </section>
+        {Object.keys(roles).map(role=><section key={role} className={"de-block de-access de-"+role}><div className="de-row"><h2><span className="de-icon">{role==='user'?'02':'03'}</span>{roles[role]}</h2>
         {valid(demo[role]?.url)&&<a className="de-test" href={demo[role].url} target="_blank" rel="noopener noreferrer">Test saved link ↗</a>}</div>
         <div className="de-inputs">{Object.entries(fields[role]).map(([key,label])=><label className={['url','label'].includes(key)?'de-wide':''} key={key}>{label}
         <input className="form-control" name={role+'['+key+']'} required={key==='url'&&(!draft[role==='user'?'admin':'user']?.url?.trim()||(role==='user'&&!!(draft.user?.login||draft.user?.password)))} type={key==='url'?'url':'text'} maxLength={key==='url'?2048:key==='label'?32:128}
         placeholder={key==='label'?roles[role]:key==='url'?'https://example.com/':'Optional'} value={draft[role]?.[key]||''}
         onChange={e=>set({...draft,[role]:{...draft[role],[key]:e.target.value}})}/></label>)}</div>
-        <p className="de-notice">Login ID and password are optional and visible to everyone. Use only a limited demo account.</p></section>)}
-      {!manage?<section className="de-block" style={{display:'grid',gap:14}}>
-        <h2>Product for sale</h2>
-        <p>Saving creates an active product. The product appears in the store only after you set a price. Public demo visibility is separate.</p>
-        <label>Price (₹)<input className="form-control" placeholder="Set later" name="price" type="number" min="1"/></label>
-        <label>Discount price (₹)<input className="form-control" name="discount_price" type="number" min="1"/></label>
+        {role==='user'&&<p>This link also fills the product Demo URL. Two failed checks hide the demo until the link works again.</p>}
+        </section>)}
+      <p className="de-wide de-notice"><strong>Public credentials</strong> &nbsp; Anyone can see the login details on a published demo. Use limited demo accounts only.</p>
+      {!manage?<section className="de-block de-wide de-sale">
+        <div className="de-wide"><h2><span className="de-icon">04</span>Product &amp; pricing</h2>
+        <p>Saving creates a linked product. Leave the price blank to keep it off the storefront.</p></div>
+        <label>Price (₹)<input className="form-control" placeholder="Set later" onChange={e=>setPrice(e.target.value)} name="price" type="number" min="1"/></label>
+        <label>Discount price (₹)<input className="form-control" name="discount_price" placeholder="Optional" onChange={e=>setDiscount(e.target.value)} max={+price>0?+price-1:0} type="number" min="1"/></label>
         <label>Category<select className="form-control" name="category_id"><option value="">Uncategorized</option>{site.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label>Short description<input className="form-control" name="short_desc" maxLength={255}/></label>
+        <label className="de-wide">Short description<input className="form-control" name="short_desc" maxLength={255}/></label>
         <label>Description<textarea className="form-control" name="description"/></label>
         <label>Features (one per line)<textarea className="form-control" name="features"/></label>
+      </section>:null}
+      {!manage?<section className="de-block de-wide de-sale">
+        <h2 className="de-wide"><span className="de-icon">05</span>Gallery &amp; delivery</h2>
         <label>Gallery images<input className="form-control" type="file" multiple name="gallery_images[]" accept="image/jpeg,image/png,image/webp"/></label>
         <label>Gallery HTTPS URLs (one per line)<textarea className="form-control" name="gallery_image_urls"/></label>
         <label>Product file<input className="form-control" type="file" name="product_file" accept=".zip,.rar,.7z,.pdf"/></label>
         <label>Product download URL (HTTPS)<input className="form-control" name="product_file_url" type="url" pattern="https://.*" maxLength={255}/></label>
-        <p>Without a file or download URL, add the file in Products for automatic delivery.</p>
+        <p className="de-wide">Add a file or HTTPS download link for automatic delivery. You can also add it later in Demo Products.</p>
       </section>:p.id>0&&<a className="btn btn-outline" href={'/coder/products.php?edit='+p.id+'#product-form'}>Edit product and pricing</a>}
       </div>
-      <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Demo preview</h2><span className="de-tag">{manage?'Editing':'Draft'}</span></div>
-      <div className="de-cover"><span>&lt;/&gt;</span>{cover&&!bad&&<img key={cover} src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</div>
-      <h3>{draft.display_name||p.title||'Demo preview'}</h3>
-      <label>Thumbnail<input className="form-control" type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" onChange={chooseThumbnail}/></label>
+      <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Live preview</h2><span className="de-tag" data-public={!!publicDemo}>{publicDemo?'Public':'Private'}</span></div>
+      <label className="de-cover" htmlFor="demo-cover"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-4 3 3 5-6 5 6"/></svg>Choose a thumbnail{cover&&!bad&&<img key={cover} src={cover} alt="" referrerPolicy="no-referrer" onError={()=>failed(true)}/>}</label>
+      <div className="de-summary"><h3>{draft.display_name||p.title||'Untitled demo'}</h3>
+      {!manage&&<output>{amount>0?'\u20b9'+amount.toLocaleString('en-IN'):'Price not set'}</output>}</div>
+      <label>Thumbnail<input className="form-control" type="file" id="demo-cover" name="thumbnail" accept="image/jpeg,image/png,image/webp" onChange={chooseThumbnail}/></label>
       {error&&<p role="alert">{error}</p>}
       {demo.thumbnail&&!local&&<label><input type="checkbox" name="remove_thumbnail" checked={remove} onChange={e=>{failed(false);setRemove(e.target.checked)}}/> Remove saved thumbnail</label>}
-      <p>JPG, PNG or WebP up to 4 MB. Uploads take priority over the URL. Both are optional.</p>
-      <label>Thumbnail URL<input className="form-control" type="url" name="preview" maxLength={2048} value={draft.preview||''} onChange={e=>{failed(false);set({...draft,preview:e.target.value})}}/></label>
+      <p>JPG, PNG or WebP up to 4 MB. Upload overrides URL.</p>
+      <label>Thumbnail URL<input className="form-control" type="url" name="preview" placeholder="https://" maxLength={manage?2048:255} value={draft.preview||''} onChange={e=>{failed(false);set({...draft,preview:e.target.value})}}/></label>
       {bad&&<p>Preview unavailable. Check the image or URL.</p>}
       <div className="de-buttons">{Object.keys(roles).map(role=>valid(draft[role]?.url)&&<span key={role}><a style={{color:'inherit'}} href={draft[role].url} target="_blank" rel="noopener noreferrer">{draft[role].label||roles[role]}</a></span>)}</div></div>
-      <div className="de-save"><button className="btn btn-primary btn-block">{manage?'Save changes':'Add demo and product'}</button><p>Enter an HTTPS user or admin link to save.</p></div></aside>
+      <div className="de-save"><button className="btn btn-primary btn-block">{manage?'Save changes':'Add demo and product'}</button><p>{Object.keys(roles).some(role=>valid(draft[role]?.url))?'Review the preview before saving.':'Enter an HTTPS user or admin link to save.'}</p></div></aside>
     </form>}
   </section>
 }
