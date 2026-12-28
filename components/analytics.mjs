@@ -26,7 +26,17 @@ function event(name,params={}){
 function items(id){
   return [{item_id:String(Number(id)),quantity:1}]
 }
+export function visit(type){
+  if(location.hostname!=='coderprahlad.vercel.app'||consent()!=='yes'||navigator.webdriver)return
+  try{
+    if(!/(?:^|; *)store_browser=[a-f0-9]{32}(?:;|$)/.test(document.cookie)){
+      document.cookie='store_browser='+crypto.randomUUID().replaceAll('-','')+'; Path=/; Max-Age=15552000; SameSite=Lax; Secure'
+    }
+    fetch('/api/visits',{method:'POST',body:type,keepalive:true,referrerPolicy:'no-referrer'}).catch(()=>{})
+  }catch{}
+}
 export function buy(id){
+  visit('buy')
   event('buy_now_click',{items:items(id),product_id:Number(id)})
 }
 

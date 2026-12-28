@@ -1,3 +1,4 @@
+import {attributeRegistration} from './visits.mjs'
 import {configFor,validReview} from './integrations.mjs'
 import {hash,verify} from '@node-rs/argon2'
 import {compare} from 'bcryptjs'
@@ -59,6 +60,7 @@ export async function auth(req,res,action,b){
     const [ref]=b.ref?await rows('SELECT id FROM users WHERE referral_code=?',[b.ref]):[]
     const result=await rows('INSERT INTO users(name,email,phone,password,role,referred_by,referral_code) VALUES(?,?,?,?,?,?,?)',[b.name,email,b.phone,await hash(pass),b.role==='seller'?'seller':'buyer',ref?.id||null,random().slice(0,10)])
     await session(req,res,result.insertId)
+    await attributeRegistration(req)
     if(req.cookies.store_metrics==='yes')cookie(res,'ds_signup','email',90)
     return redirect(res,afterLogin(b.role,b.next))
   }
@@ -99,6 +101,7 @@ export async function google(req,res){
   if(old&&old.google_id!==u.sub)return redirect(res,'/login.php','Use your existing login method.')
   const id=old?.id||(await rows("INSERT INTO users(name,email,google_id,password,role) VALUES(?,?,?,?,'buyer')",[u.name||u.email,u.email,u.sub,await hash(random())])).insertId
   await session(req,res,id)
+  if(!old)await attributeRegistration(req)
   if(!old && req.cookies.store_metrics==='yes')cookie(res,'ds_signup','google',90)
   cookie(res,'oauth_next','',0)
   redirect(res,afterLogin(old?.role,req.cookies.oauth_next))

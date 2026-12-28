@@ -1,3 +1,4 @@
+import WebsiteAnalytics from './WebsiteAnalytics'
 import {Orders,Gateways} from './CommerceAdmin'
 import {Line} from './Overview'
 import {icons} from './Icons'
@@ -159,7 +160,7 @@ function Analytics({site}){
     return colors[i%colors.length]+' '+from+'deg '+start+'deg'
   })
   const max=Math.max(1,...top.map(p=>p.sales))
-  return <><div className="an-topbar"><h1>Sales Analytics</h1><div className="period-tabs">{['Daily','Weekly','Monthly'].map((p,i)=><button key={p} onClick={()=>set(i)} className={'period-tab'+(i===period?' active':'')}>{p}</button>)}</div></div>
+  return <><WebsiteAnalytics/><div className="an-topbar"><h1>Sales Analytics</h1><div className="period-tabs">{['Daily','Weekly','Monthly'].map((p,i)=><button key={p} onClick={()=>set(i)} className={'period-tab'+(i===period?' active':'')}>{p}</button>)}</div></div>
     <div className="an-stat-grid">{[money(stats.revenue),money(stats.monthly),money(stats.weekly),stats.paid,statuses.find(s=>s.status==='pending')?.count||0].map((n,i)=><div key={i} className="an-stat" style={{'--accent-grad':'linear-gradient(90deg,'+colors[i]+','+colors[i]+'99)'}}><span className="an-stat-icon" style={{color:colors[i]}}>{icons[[6,8,8,5,5][i]]}</span><div className="an-stat-val">{n}</div><div className="an-stat-label">{['All-Time Revenue','This Month','This Week','Paid Orders','Pending Orders'][i]}</div></div>)}</div>
     <section className="an-chart-card"><h3>📊 Revenue Over Time <small style={{marginLeft:'auto',color:'var(--muted)'}}>{['Last 30 days','Last 12 weeks','Last 12 months'][period]}</small></h3>
       <div style={{maxWidth:820,margin:'auto'}}><Line labels={labels} values={values}/></div>

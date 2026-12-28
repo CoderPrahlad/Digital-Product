@@ -61,6 +61,7 @@ export default function Admin({site,section}){
     <button className="btn ac-menu" onClick={()=>set(false)}>Close ×</button><a className="logo" href="/coder/dashboard.php">⚡ {site.site}</a>
     <div className="panel-label">Overview</div><nav className="sidebar-nav">{['Dashboard','Products','Demos','Marketplace','Categories','Orders','Gateways','Users','Coupons','Payouts','Analytics','Settings'].map((name,i)=><Fragment key={name}>
     {groups[i]&&<div className="panel-label">{groups[i]}</div>}<a className={name.toLowerCase()===section?'active':''} href={'/coder/'+name.toLowerCase()+'.php'}>{navIcons[i]}<span>{name}</span></a>
+    {name==='Analytics'&&<a href="/coder/analytics.php#page-visits">{icons[10]}<span>Page Visits</span></a>}
     </Fragment>)}</nav>
     <div style={{marginTop:'auto',paddingTop:20,borderTop:'1px solid var(--border)',position:'sticky',bottom:0,background:'var(--bg2)',paddingBottom:8}}>
       <a href="/" target="_blank" rel="noopener" style={{display:'block',padding:'8px 12px',color:'var(--muted)',fontSize:13}}>{icons[10]}<span>View Site</span></a>
