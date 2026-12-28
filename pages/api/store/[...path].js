@@ -40,7 +40,7 @@ async function handle(req,res){
       return res.send('Unsubscribed.')
     }
     if(a==='sitemap'){
-      const products=await rows("SELECT slug FROM products WHERE status='active'")
+      const products=await rows("SELECT slug FROM products WHERE status='active' AND price>0")
       const urls=['/','/demo.php','/contact.php','/search.php',...products.map(p=>'/product.php?slug='+encodeURIComponent(p.slug))]
       res.setHeader('Content-Type','application/xml')
       return res.send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(path=>'<url><loc>'+origin()+path+'</loc></url>').join('')+'</urlset>')

@@ -55,7 +55,7 @@ function Gallery({p,site,images,rights}){
     <button aria-label="Wishlist" aria-pressed={liked} disabled={busy} className={'wish-float-btn '+(liked?'active':'')} onClick={wishlist}>{liked?'❤️':'🤍'}</button>
     </div><span role="status">{message}</span>
     {images.length>1&&<div className="gallery-thumbs">{images.map((img,i)=><button key={i} className={'gallery-thumb '+(img===current?'active':'')} onClick={()=>set(img)}><img alt={'Preview '+(i+1)} src={imageURL(img)}/></button>)}</div>}
-    {(p.hasDemo||safeURL(p.demo_url))&&<div className="demo-under-gallery"><a className="btn btn-outline btn-block" target="_blank" rel="noreferrer" href={p.hasDemo?'/demo.php#demo-'+p.id:safeURL(p.demo_url)}>🔗 Live Demo</a></div>}
+    {(p.hasDemo||safeURL(p.demo_url))&&<div className="demo-under-gallery"><a className="btn btn-outline btn-block" target="_blank" rel="noreferrer" href={safeURL(p.demo_url)||'/demo.php#demo-'+p.id}>🔗 Live Demo</a></div>}
     {current&&<dialog ref={dialog} className="zoom" onClick={()=>dialog.current.close()}><button aria-label="Close" className="lightbox-close">×</button><img alt={p.title} src={imageURL(current)}/></dialog>}
   </div>
 }

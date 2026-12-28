@@ -16,7 +16,7 @@ export async function gateways(){
   return list.filter(g=>g.enabled&&(g.type==='crypto'?g.upi_id:g.type==='upi'?g.upi_id:g.key_id&&g.key_secret))
 }
 export async function checkout(id,uid){
-  const [p]=await rows("SELECT id,title,image,slug,price,discount_price,(SELECT email FROM users WHERE id=?) email,COALESCE(NULLIF(discount_price,0),price) amount FROM products WHERE id=? AND status='active'",[uid,id])
+  const [p]=await rows("SELECT id,title,image,slug,price,discount_price,(SELECT email FROM users WHERE id=?) email,COALESCE(NULLIF(discount_price,0),price) amount FROM products WHERE id=? AND status='active' AND price>0",[uid,id])
   if(!p)return null
   const [available,cfg]=await Promise.all([gateways(),configFor(['payment_mode'])])
   const methods=available.filter(g=>g.type==='crypto'||(cfg.PAYMENT_MODE==='manual'?g.type==='upi':cfg.PAYMENT_MODE==='automatic'?g.type!=='upi':true)).map(g=>({id:g.id,name:g.name,type:g.type,address:g.upi_id||'',network:g.upi_name||''}))
@@ -31,7 +31,7 @@ export function price(base,c){
   return Math.max(1,Math.round((amount-(c.type==='percent'?amount*c.value/100:Number(c.value)))*100)/100)
 }
 async function quote(q,id,code,lock=false){
-  const [p]=await q("SELECT id,COALESCE(NULLIF(discount_price,0),price) amount FROM products WHERE id=? AND status='active'"+(lock?' FOR UPDATE':''),[id])
+  const [p]=await q("SELECT id,COALESCE(NULLIF(discount_price,0),price) amount FROM products WHERE id=? AND status='active' AND price>0"+(lock?' FOR UPDATE':''),[id])
   if(!p)throw Error('Product unavailable')
   const [c]=code?await q('SELECT *,expires_at<NOW() expired FROM coupons WHERE code=?'+(lock?' FOR UPDATE':''),[code]):[]
   if(code&&!c)throw Error('Invalid coupon')

@@ -1,7 +1,7 @@
 import {demoItems} from './demos.mjs'
 import {rows} from './db.mjs'
 const fields='p.id,p.title,p.slug,p.category_id,p.image,p.short_desc,p.price,p.discount_price,p.features,p.offer_ends_at,c.name cat_name'
-const join=" FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.status='active'"
+const join=" FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.status='active' AND p.price>0"
 const prices={under2k:[0,2000],'2kto5k':[2000,5000],'5kto10k':[5000,10000],above10k:[10000,null]}
 const price='COALESCE(p.discount_price,p.price)'
 const sorting={price_low:price+' ASC',price_high:price+' DESC',name_az:'p.title ASC',newest:'p.created_at DESC'}
@@ -37,8 +37,8 @@ export async function catalog(input,view='api'){
   sql+=' ORDER BY '+(sorting[f.sort]||'p.sort_order ASC,p.created_at DESC')
   const [products,categories,[stats]]=await Promise.all([
     rows(sql,args),
-    view!=='home'?rows("SELECT c.id,c.name,COUNT(*) count FROM categories c JOIN products p ON p.category_id=c.id AND p.status='active' GROUP BY c.id,c.name ORDER BY c.name"):[],
-    view!=='search'?rows("SELECT (SELECT COUNT(*) FROM products WHERE status='active') total,(SELECT COUNT(*) FROM orders WHERE status IN ('paid','delivered'))+100 sold"):[]
+    view!=='home'?rows("SELECT c.id,c.name,COUNT(*) count FROM categories c JOIN products p ON p.category_id=c.id AND p.status='active' AND p.price>0 GROUP BY c.id,c.name ORDER BY c.name"):[],
+    view!=='search'?rows("SELECT (SELECT COUNT(*) FROM products WHERE status='active' AND price>0) total,(SELECT COUNT(*) FROM orders WHERE status IN ('paid','delivered'))+100 sold"):[]
   ])
   if(view==='api')return {products:products.map(timed),categories,stats,f}
   const cards=products.map(({category_id,offer_ends_at,features,...p})=>({
@@ -72,7 +72,7 @@ export async function detail(slug,uid){
   if(demoRecord){
     const demo=JSON.parse(demoRecord.key_value)
     product.hasDemo=demo.published!==false&&!demo.health?.hidden&&!!(demo.user?.url||demo.admin?.url)
-    product.demo_url=''
+    product.demo_url=product.hasDemo?demo.user?.url||'':''
   }
   const [gallery,reviews,related,rights]=await Promise.all([
     rows('SELECT image FROM product_images WHERE product_id=? ORDER BY sort_order,id',[id]),

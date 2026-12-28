@@ -24,9 +24,11 @@ export async function listing(res,b,files,seller=null,inline=false,newDemo=null)
   const invalid=msg=>inline?res.status(422).json({ok:false,msg}):redirect(res,back,msg)
   const id=newDemo?0:Number(seller?b.edit_product:b.edit_id)||0
   const title=b.title?.trim()
-  const price=Number(seller?b.base_price:b.price)
+  const price=Number(seller?b.base_price:b.price||0)
+  const [linked]=!seller&&id?await rows('SELECT key_value FROM settings WHERE key_name=?',['product_demo_'+id]):[]
+  const demoData=newDemo||(linked&&JSON.parse(linked.key_value))
   const discount=Number(b.discount_price)||null
-  if(!title||(!seller||!id)&&(!Number.isFinite(price)||price<1||discount&&(discount<0||discount>=price)))return invalid('Check title and price.')
+  if(!title||(!seller||!id)&&(!Number.isFinite(price)||price<(demoData?0:1)||discount&&(discount<0||discount>=price)))return invalid('Check title and price.')
   const product=files.product_file?.[0],thumb=files.image?.[0]
   const pictures=(files['gallery_images[]']||[]).filter(f=>f.size)
   if(seller&&!id&&!product?.size&&!b.uploaded_product)return invalid('Select a product file up to 300 MB.')
@@ -52,11 +54,7 @@ export async function listing(res,b,files,seller=null,inline=false,newDemo=null)
     return invalid('Could not upload the '+stage+'. Check the file and retry.')
   }
   if(!seller)gallery.push(...(b.gallery_image_urls||'').split(/\s+/).map(link).filter(Boolean))
-  if(!seller&&id&&b.status==='active'&&!file){
-    const [draft]=await rows("SELECT id FROM products WHERE id=? AND status='inactive' AND COALESCE(file_path,'')='' AND EXISTS(SELECT 1 FROM settings WHERE key_name=?)",[id,'product_demo_'+id])
-    if(draft)return redirect(res,back+'?edit='+id+'#product-form','Attach the source code or enter an HTTPS download URL before activating this product.')
-  }
-  const data={title,short_desc:b.short_desc||'',description:b.description||'',features:b.features||'',demo_url:link(b.demo_url)}
+  const data={title,short_desc:b.short_desc||'',description:b.description||'',features:b.features||'',demo_url:link(demoData?.user?.url||b.demo_url)}
   if(image)data.image=image
   if(file)data.file_path=file
   if(!seller||!id){
@@ -102,9 +100,9 @@ export async function demo(req,res,b,files){
     if(!name||name.length>120)return redirect(res,list,'Enter a demo name of up to 120 characters.')
     if(b['user[url]']&&!link(b['user[url]']))return redirect(res,list,'Enter a valid HTTPS registration link.')
     if(adding){
-      const price=Number(b.price),discount=Number(b.discount_price)
-      if(!Number.isSafeInteger(price)||price<1||b.discount_price&&(!Number.isSafeInteger(discount)||discount<1||discount>=price))
-        return redirect(res,'/coder/demos.php','Enter a positive price and a lower optional discount price.')
+      const price=Number(b.price||0),discount=Number(b.discount_price)
+      if(!Number.isSafeInteger(price)||price<0||b.discount_price&&(!Number.isSafeInteger(discount)||discount<1||discount>=price))
+        return redirect(res,'/coder/demos.php','Leave price blank or enter a price higher than the discount price.')
       const urls=[b.product_file_url,b.preview,...(b.gallery_image_urls||'').split(/\s+/)]
       if(urls.some(url=>url&&(!link(url)||!URL.canParse(url)||url.length>255)))
         return redirect(res,'/coder/demos.php','Use HTTPS image and download URLs up to 255 characters.')
@@ -116,10 +114,14 @@ export async function demo(req,res,b,files){
       for(const k of ['login','password','label'])data[role][k]=b[role+'['+k+']']||''
     }
     data.user.publicCredentials=publicCredentials
-    if(adding)return listing(res,{...b,title:name,status:'active',demo_url:data.published?data.user.url:'',image_url:data.preview},files,null,false,data)
+    if(adding)return listing(res,{...b,title:name,status:'active',image_url:data.preview},files,null,false,data)
     if(previous.user?.url===data.user.url&&previous.health)data.health=previous.health
     if(old){
-      const result=await rows('UPDATE settings SET key_value=? WHERE key_name=? AND key_value=?',[JSON.stringify(data),key,old.key_value])
+      const result=await transaction(async q=>{
+        const updated=await q('UPDATE settings SET key_value=? WHERE key_name=? AND key_value=?',[JSON.stringify(data),key,old.key_value])
+        if(updated.affectedRows&&id>0)await q('UPDATE products SET demo_url=? WHERE id=?',[data.user.url,id])
+        return updated
+      })
       if(!result.affectedRows)return redirect(res,list,'Listing changed. Please reload.')
     }else await rows('INSERT INTO settings(key_name,key_value) VALUES(?,?)',[key,JSON.stringify(data)])
   }

@@ -11,7 +11,7 @@ export async function customer(req,res,u,action,b,files){
       await q('SELECT id FROM users WHERE id=? FOR UPDATE',[id])
       const removed=await q('DELETE FROM wishlist WHERE user_id=? AND product_id=?',[id,pid])
       if(removed.affectedRows)return false
-      const result=await q("INSERT INTO wishlist(user_id,product_id) SELECT ?,id FROM products WHERE id=? AND status='active'",[id,pid])
+      const result=await q("INSERT INTO wishlist(user_id,product_id) SELECT ?,id FROM products WHERE id=? AND status='active' AND price>0",[id,pid])
       return !!result.affectedRows
     })
     return res.json({ok:true,in_wishlist:liked,msg:liked?'Added to wishlist':'Removed from wishlist'})

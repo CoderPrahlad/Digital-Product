@@ -103,8 +103,8 @@ function DemoEditor({site}){
         <p className="de-notice">Login ID and password are optional and visible to everyone. Use only a limited demo account.</p></section>)}
       {!manage?<section className="de-block" style={{display:'grid',gap:14}}>
         <h2>Product for sale</h2>
-        <p>Saving creates an active product using the demo name and thumbnail. Public demo visibility is separate.</p>
-        <label>Price (₹)<input className="form-control" required name="price" type="number" min="1"/></label>
+        <p>Saving creates an active product. Leave price blank to show View Demo until you set a price. Public demo visibility is separate.</p>
+        <label>Price (₹)<input className="form-control" placeholder="Set later" name="price" type="number" min="1"/></label>
         <label>Discount price (₹)<input className="form-control" name="discount_price" type="number" min="1"/></label>
         <label>Category<select className="form-control" name="category_id"><option value="">Uncategorized</option>{site.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label>Short description<input className="form-control" name="short_desc" maxLength={255}/></label>
@@ -185,7 +185,7 @@ function Products({site}){
           {pending?<><td>&#8377;{+i.seller_base_price||i.price}</td><td>&#8377;{i.earning}</td></>:<>
             <td className="product-views"><svg width="13" height="10" viewBox="0 0 20 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 6Q10 -4 19 6Q10 16 1 6Z"/><circle cx="10" cy="6" r="3"/></svg> {i.view_count||0}</td>
             <td>{+i.has_file?<span className="product-file-ready" title="Ready">&#10003;</span>:<span className="product-file-missing" title="Missing">&times;</span>}</td></>}
-          <td><span className="catalog-pill" data-status={waiting(i)?'pending':i.status}>{waiting(i)?'Pending':i.price?i.status:'Draft'}</span></td>
+          <td><span className="catalog-pill" data-status={waiting(i)?'pending':i.status}>{waiting(i)?'Pending':i.status}</span></td>
           <td><div className="product-actions"><a className="btn btn-primary btn-sm" href={'?edit='+i.id+'#product-form'}>Edit</a>
             <a className="btn btn-outline btn-sm" href={i.price?'/product.php?slug='+encodeURIComponent(i.slug):'/demo.php#demo-'+i.id}>View</a>
             {command('delete',i.id,'Delete product')}</div>
@@ -195,13 +195,13 @@ function Products({site}){
     <section className="section-card" id="product-form" style={{display:tab==='product-form'?'block':'none'}}><h2>{p.id?'Edit product':'Add product'}</h2>
     <form method="post" action={action} encType="multipart/form-data" className="pf-compact">
       {token}<input type="hidden" name="edit_id" value={p.id||0}/><input type="hidden" name="existing_image" value={p.image||''}/><input type="hidden" name="existing_file" value={p.file_path||''}/>
-      {p.id&&p.price===0&&<p role="note">Enter a price, attach the source code or download URL, then set Status to Active to start selling.</p>}
+      {p.id&&p.price===0&&<p role="note">Set a price to enable purchases. Add a file or download URL for automatic delivery.</p>}
       <div className="pf-grid"><section className="listing-group"><h4>Product details</h4>
       {field('title','Product name','text',{required:true})}
       <label>Category<select className="form-control" name="category_id" defaultValue={p.category_id||''}><option value="">Uncategorized</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label>Status<select name="status" className="form-control" defaultValue={p.status||'active'}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-      {field('demo_url','Demo URL','url')}{field('slug','Slug')}{field('sort_order','Sort order','number')}</section>
-      <section className="listing-group"><h4>Pricing and offer</h4>{field('price','Price (₹)','number',{required:true,step:1})}{field('discount_price','Discount price (₹)','number')}{field('offer_ends_at','Offer ends','datetime-local',{defaultValue:p.offer_ends_at?.replace(' ','T').slice(0,16)||''})}</section>
+      {field('demo_url','Demo URL','url',{readOnly:!!p.linked_demo&&!!p.demo_url})}{field('slug','Slug')}{field('sort_order','Sort order','number')}</section>
+      <section className="listing-group"><h4>Pricing and offer</h4>{field('price','Price (₹)','number',{required:!p.linked_demo,step:1,min:p.linked_demo?0:1,defaultValue:p.price||''})}{field('discount_price','Discount price (₹)','number')}{field('offer_ends_at','Offer ends','datetime-local',{defaultValue:p.offer_ends_at?.replace(' ','T').slice(0,16)||''})}</section>
       <section className="listing-group"><h4>Description and features</h4>{field('short_desc','Short description')}{field('description','Description','textarea')}{field('features','Features (one per line)','textarea')}</section>
       <section className="listing-group"><h4>Images and delivery</h4>
       {preview&&<img alt="Thumbnail" src={preview} style={{maxWidth:'100%',height:110,objectFit:'contain'}}/>}
