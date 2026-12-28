@@ -103,7 +103,7 @@ function DemoEditor({site}){
         <p className="de-notice">Login ID and password are optional and visible to everyone. Use only a limited demo account.</p></section>)}
       {!manage?<section className="de-block" style={{display:'grid',gap:14}}>
         <h2>Product for sale</h2>
-        <p>Saving creates an active product. Leave price blank to show View Demo until you set a price. Public demo visibility is separate.</p>
+        <p>Saving creates an active product. The product appears in the store only after you set a price. Public demo visibility is separate.</p>
         <label>Price (₹)<input className="form-control" placeholder="Set later" name="price" type="number" min="1"/></label>
         <label>Discount price (₹)<input className="form-control" name="discount_price" type="number" min="1"/></label>
         <label>Category<select className="form-control" name="category_id"><option value="">Uncategorized</option>{site.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

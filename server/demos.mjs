@@ -16,8 +16,7 @@ export function parseDemos(records,products){
     if(!demo?.user?.url&&!demo?.admin?.url)continue
     const published=demo.published??(id < -1||product?.status==='active')
     const status=!published?'private':demo.health?.hidden?'hidden':demo.health?.failures?'retrying':'active'
-    const previewOnly=product?.status==='active'&&product.price===0&&published&&!demo.health?.hidden
-    items.push({id,previewOnly,title:demo.display_name||product?.title||'Untitled demo',slug:product?.status==='active'&&product.price>0?product.slug||null:null,image:product?.image||null,status,published,demo})
+    items.push({id,title:demo.display_name||product?.title||'Untitled demo',slug:product?.status==='active'&&product.price>0?product.slug||null:null,image:product?.image||null,status,published,demo})
   }
   return items
 }

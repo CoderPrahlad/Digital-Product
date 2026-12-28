@@ -45,13 +45,6 @@ export async function catalog(input,view='api'){
     ...p,end:offerEnd({id:p.id,offer_ends_at}),
     features:(features||'').split('\n').filter(Boolean).slice(0,3).join('\n')
   }))
-  if(view==='home'&&!f.cat){
-    const previews=(await demoItems()).filter(p=>p.previewOnly).map(p=>({
-      id:p.id,title:p.title,image:p.demo.thumbnail||p.image,previewOnly:true
-    }))
-    cards.push(...previews)
-    stats.total+=previews.length
-  }
   return view==='home'?{products:cards,stats}:{products:cards,categories,f}
 }
 export async function demos(){

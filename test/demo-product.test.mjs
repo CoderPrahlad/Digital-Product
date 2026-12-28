@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import {demo,listing} from '../server/listings.mjs'
 import {parseDemos} from '../server/demos.mjs'
 
-test('unpriced demos show previews while only priced active products provide purchase links',()=>{
+test('unpriced demos stay published while only priced active products provide purchase links',()=>{
   const item=(status,published=true,hidden=false,price=0)=>parseDemos([{
     key_name:'product_demo_42',key_value:JSON.stringify({published,health:{hidden},user:{url:'https://example.com'}})
   }],[{id:42,price,status,slug:'sample'}])[0]
-  assert.equal(item('active').previewOnly,true)
-  assert.equal(item('inactive').slug,null)
-  assert.equal(item('inactive',false).previewOnly,false)
-  assert.equal(item('inactive',true,true).previewOnly,false)
+  assert.equal(item('active').published,true)
+  assert.equal(item('inactive',true,false,500).slug,null)
+  assert.equal(item('inactive',false).published,false)
+  assert.equal(item('active',true,true).status,'hidden')
   assert.equal(item('active').slug,null)
   assert.equal(item('active',true,false,500).slug,'sample')
 })

@@ -65,12 +65,6 @@ function Thumbnail({p,preview}){
   )
 }
 export function Card({p,related=false}){
-  if(p.previewOnly)return <a className="product-card store-card" href={'/demo.php#demo-'+p.id} style={{color:'var(--text)'}}>
-    <Thumbnail p={p}/>
-    <div className="card-body"><h3>{p.title}</h3><p className="short-desc">Source code coming soon</p>
-      <span className="btn btn-outline btn-block">View Demo →</span>
-    </div>
-  </a>
   return <a className="product-card store-card" href={productURL(p)} aria-label={'View product — '+p.title} style={{color:'var(--text)'}}>
     <Thumbnail p={p}/>
     <div className="card-body">
