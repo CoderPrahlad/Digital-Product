@@ -18,6 +18,10 @@ export async function context(req,res,p={}){
   Object.assign(data,{csrf:csrf(req,res),messages})
   if(p.staff)return {...data,admin:!!admin,setup:false,...(admin?await staffData(p,s):{})}
   if(data.maintenance)return data
+  if(req.cookies.ds_signup){
+    if(user && req.cookies.store_metrics==='yes')data.signup=req.cookies.ds_signup
+    cookie(res,'ds_signup','',0)
+  }
   if(p.slug){
     const key='view_'+digest(p.slug).slice(0,16)
     if(!req.cookies[key]){
@@ -33,7 +37,7 @@ async function account({id,name,role},p,s){
   const query=sql=>rows(sql,[id])
   const [[me],orders,wishlist,products,categories,withdrawals,wallet,refUsers,[es],[edit],[pending],sales]=await Promise.all([
     query('SELECT email,phone,payout_upi,payout_note,wallet_balance,referral_code FROM users WHERE id=?'),
-    query("SELECT p.title,p.image,p.slug,o.order_ref,o.amount,o.status,o.created_at,IF(o.status IN ('paid','delivered'),o.download_token,NULL) download_token FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.created_at DESC"),
+    query("SELECT o.product_id,SHA2(CONCAT('store-ga-',o.order_ref),256) AS transactionId,p.title,p.image,p.slug,o.order_ref,o.amount,o.status,o.created_at,IF(o.status IN ('paid','delivered'),o.download_token,NULL) download_token FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.created_at DESC"),
     query("SELECT p.id,p.title,p.slug,p.price,p.discount_price,p.image FROM wishlist w JOIN products p ON p.id=w.product_id WHERE w.user_id=? AND p.status='active' ORDER BY w.created_at DESC"),
     query('SELECT id,title,image,price,seller_base_price,approval_status,reject_reason,status,slug FROM products WHERE id NOT IN (SELECT product_id FROM store_archived_products) AND seller_id=? ORDER BY created_at DESC'),
     rows('SELECT id,name FROM categories ORDER BY name'),

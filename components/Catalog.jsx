@@ -1,3 +1,4 @@
+import {buy} from './analytics.mjs'
 import {getImageProps} from 'next/image'
 import {useContext,useEffect,useState} from 'react'
 import {Rate,safeURL} from './Shell'
@@ -71,7 +72,7 @@ export function Card({p,related=false}){
       {!related&&p.cat_name&&<p style={{color:'var(--primary)',fontSize:11,fontWeight:600,textTransform:'uppercase',letterSpacing:'.03em',marginBottom:4}}>{p.cat_name}</p>}
       <h3>{p.title}</h3>{p.short_desc&&<p className="short-desc">{p.short_desc}</p>}<Features p={p} limit={3}/>
       {!related&&<div className="countdown">⏱ Offer ends: <Countdown end={p.end}/></div>}
-      <Price p={p}/><span className="btn btn-primary btn-block">{related?'View Product':'Buy Now'} <span className="store-arrow">→</span></span>
+      <Price p={p}/><span onClick={related?undefined:()=>buy(p.id)} className="btn btn-primary btn-block">{related?'View Product':'Buy Now'} <span className="store-arrow">→</span></span>
     </div>
   </a>
 }
@@ -136,7 +137,7 @@ export function Demos({site,data}){
       return <article className="product-card store-card" id={'demo-'+p.id} style={{scrollMarginTop:96}} key={p.id}>
         <Thumbnail p={p} preview={safeURL(p.preview)}/>
         <div className="card-body"><div className="demo-title"><svg viewBox="0 0 24 24"><path fill="white" fillRule="evenodd" d="M2 5 12 1 22 5V19L12 23 2 19ZM5 6 12 9 19 6 12 3.5ZM13 11V20L20 17V8Z"/></svg><div><h2>{p.title}</h2>{p.title} Demo</div>
-          {p.slug&&<a className="demo-buy" href={productURL(p)}>Buy Now &rarr;</a>}
+          {p.slug&&<a className="demo-buy" onClick={()=>buy(p.id)} href={productURL(p)}>Buy Now &rarr;</a>}
         </div>
           <ul className="card-features"><li>Premium Source Code</li><li>Bug Free &amp; Clean</li><li>Easy Installation</li></ul>
           {p.links.map(l=><div className="demo-login" data-role={l.role} key={l.role}><strong>{l.role==='user'?'User':'Admin'} Demo</strong>

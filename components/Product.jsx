@@ -1,3 +1,4 @@
+import {buy} from './analytics.mjs'
 import {useState,useRef,useEffect} from 'react'
 import {Card,Countdown,Features,Price,imageURL,productURL} from './Catalog'
 import {safeURL} from './Shell'
@@ -88,7 +89,7 @@ export default function Product({site,data:{product:p,images,reviews,rights,rela
         <Price p={p}/>
         <div className="alert alert-success">⚡ Instant Automatic Delivery — Download link &amp; license key sent to your email immediately after payment.</div>
         {site.role==='seller'?<div className="alert alert-error">Seller accounts cannot buy products. <a href="/dashboard.php">Seller Dashboard →</a></div>:
-        <a className="btn btn-primary btn-block" href={site.role?'/checkout.php?product_id='+p.id:'/login.php?next='+encodeURIComponent(productURL(p).slice(1))}>{site.role?'Buy Now':'Login to Buy'} →</a>}
+        <a className="btn btn-primary btn-block" onClick={site.role?()=>buy(p.id):undefined} href={site.role?'/checkout.php?product_id='+p.id:'/login.php?next='+encodeURIComponent(productURL(p).slice(1))}>{site.role?'Buy Now':'Login to Buy'} →</a>}
         {!site.role&&<p style={{textAlign:'center',marginTop:10}}>New user? <a href="/register.php">Register free</a></p>}
       </div>
     </div>

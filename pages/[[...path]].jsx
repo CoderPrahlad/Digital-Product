@@ -51,7 +51,7 @@ export async function getServerSideProps({req,res,params,query}){
     data=valid?{email,token}:{}
   }else if(view==='success'){
     if(!uid)return {redirect:{destination:'/login.php',permanent:false}}
-    const [order]=await rows('SELECT o.order_ref,o.status,o.amount,o.payment_method,o.crypto_amount,o.utr_number,o.license_key,o.download_token,p.title FROM orders o JOIN products p ON p.id=o.product_id WHERE o.order_ref=? AND o.user_id=? LIMIT 1',[text(query.ref),uid])
+    const [order]=await rows(`SELECT o.product_id,SHA2(CONCAT('store-ga-',o.order_ref),256) AS transactionId,o.order_ref,o.status,o.amount,o.payment_method,o.crypto_amount,o.utr_number,o.license_key,o.download_token,p.title FROM orders o JOIN products p ON p.id=o.product_id WHERE o.order_ref=? AND o.user_id=? LIMIT 1`,[text(query.ref),uid])
     if(!order)return {redirect:{destination:'/dashboard.php',permanent:false}}
     if(!['paid','delivered'].includes(order.status)){delete order.license_key;delete order.download_token}
     data={order,offer:order.status==='pending'&&query.wa==='1'}
