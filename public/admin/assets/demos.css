@@ -107,9 +107,10 @@
 .dm-status[data-status="retrying"]{color:#ffcf86;background:#422e18}
 
 /* Add and edit demos */
-.demo-editor:not(.dm-manage){max-width:1540px;container-type:inline-size}
+.store-admin .admin-main:has(.demo-editor){max-width:none;margin-inline:0;flex:1 1 0;padding-inline:clamp(16px,2vw,48px)}
+.demo-editor:not(.dm-manage){max-width:none;width:100%;container-type:inline-size}
 .de-heading>.de-row{margin:0}
-.demo-editor .de-layout{grid-template-columns:minmax(0,2.35fr) minmax(310px,1fr);gap:20px}
+.demo-editor .de-layout{grid-template-columns:minmax(0,1fr) clamp(310px,26%,520px);gap:20px}
 .de-layout .de-fields,.de-layout .de-sale{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .de-layout .de-block{padding:20px;background:linear-gradient(135deg,#ffffff03,transparent 54%),var(--bg-card);border-color:#34304e}
 .de-layout .de-icon{font:700 12px Inter,sans-serif;width:32px;height:32px;border-radius:10px}
@@ -118,6 +119,27 @@
 .de-layout .de-row,.de-sale>h2,.de-sale>div:first-child{border-bottom:1px solid #ffffff15;padding-bottom:14px}
 .de-layout .de-row{margin-bottom:16px}
 .de-layout .de-sale p{margin:6px 0 0}
+.de-layout .de-sale{align-content:start}
+.de-layout .de-delivery label:has([name="gallery_image_urls"]){grid-column:1/-1;grid-row:4}
+.de-layout .de-delivery label:has([name="product_file_url"]){grid-column:1/-1}
+.de-layout .de-sale textarea{height:84px}
+.de-layout .de-sale .form-control{margin-top:6px}
+@container(min-width:1350px){
+ .de-layout .de-fields>.de-sale{grid-column:auto}
+ .de-layout .de-sale h2{font-size:19px}
+ .de-layout label,.de-layout .form-control{font-size:15px}
+ .demo-editor .de-layout p{font-size:14px}
+}
+@container(min-width:1900px){
+ .de-layout .de-block{padding:28px}
+ .de-layout .de-fields,.de-layout .de-sale,.de-layout .de-inputs{gap:22px}
+ .de-layout label,.de-layout .form-control{font-size:17px}
+ .de-layout .form-control{height:54px}
+ .de-layout .de-sale textarea{height:106px}
+ .de-layout h2,.de-layout .de-sale h2{font-size:22px}
+ .demo-editor .de-layout p{font-size:16px}
+ .de-layout .de-cover{height:260px}
+}
 .de-layout .de-notice{margin:0;padding:12px 16px;font-size:13px}
 .de-layout .form-control{min-width:0;max-width:100%;border-radius:10px;padding:10px 12px;font-size:14px}
 .de-layout textarea.form-control{height:86px;resize:vertical;line-height:1.5}

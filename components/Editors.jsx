@@ -112,23 +112,22 @@ function DemoEditor({site}){
         {role==='user'&&<p>This link also fills the product Demo URL. Two failed checks hide the demo until the link works again.</p>}
         </section>)}
       <p className="de-wide de-notice"><strong>Public credentials</strong> &nbsp; Anyone can see the login details on a published demo. Use limited demo accounts only.</p>
-      {!manage?<section className="de-block de-wide de-sale">
+      {!manage?<section className="de-block de-wide de-sale de-pricing">
         <div className="de-wide"><h2><span className="de-icon">04</span>Product &amp; pricing</h2>
-        <p>Saving creates a linked product. Leave the price blank to keep it off the storefront.</p></div>
+        <p>Leave price blank to show this item only in Demos.</p></div>
         <label>Price (₹)<input className="form-control" placeholder="Set later" onChange={e=>setPrice(e.target.value)} name="price" type="number" min="1"/></label>
         <label>Discount price (₹)<input className="form-control" name="discount_price" placeholder="Optional" onChange={e=>setDiscount(e.target.value)} max={+price>0?+price-1:0} type="number" min="1"/></label>
         <label>Category<select className="form-control" name="category_id"><option value="">Uncategorized</option>{site.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label className="de-wide">Short description<input className="form-control" name="short_desc" maxLength={255}/></label>
-        <label>Description<textarea className="form-control" name="description"/></label>
-        <label>Features (one per line)<textarea className="form-control" name="features"/></label>
+        <label>Short description<input placeholder="Storefront summary" className="form-control" name="short_desc" maxLength={255}/></label>
+        <label className="de-wide">Features (one per line)<textarea className="form-control" placeholder="Add one feature per line" name="features"/></label>
       </section>:null}
-      {!manage?<section className="de-block de-wide de-sale">
+      {!manage?<section className="de-block de-wide de-sale de-delivery">
         <h2 className="de-wide"><span className="de-icon">05</span>Gallery &amp; delivery</h2>
         <label>Gallery images<input className="form-control" type="file" multiple name="gallery_images[]" accept="image/jpeg,image/png,image/webp"/></label>
-        <label>Gallery HTTPS URLs (one per line)<textarea className="form-control" name="gallery_image_urls"/></label>
+        <label>Gallery URLs<textarea placeholder="One HTTPS link per line" className="form-control" name="gallery_image_urls"/></label>
         <label>Product file<input className="form-control" type="file" name="product_file" accept=".zip,.rar,.7z,.pdf"/></label>
-        <label>Product download URL (HTTPS)<input className="form-control" name="product_file_url" type="url" pattern="https://.*" maxLength={255}/></label>
-        <p className="de-wide">Add a file or HTTPS download link for automatic delivery. You can also add it later in Demo Products.</p>
+        <label>Download URL<input placeholder="https://" className="form-control" name="product_file_url" type="url" pattern="https://.*" maxLength={255}/></label>
+        <p className="de-wide">For automatic delivery, add a file or HTTPS download link.</p>
       </section>:p.id>0&&<a className="btn btn-outline" href={'/coder/products.php?edit='+p.id+'#product-form'}>Edit product and pricing</a>}
       </div>
       <aside className="de-preview"><div className="de-block"><div className="de-row"><h2>Live preview</h2><span className="de-tag" data-public={!!publicDemo}>{publicDemo?'Public':'Private'}</span></div>
