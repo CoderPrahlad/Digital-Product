@@ -20,12 +20,12 @@ test('linked products save price and user URL without an attachment',async t=>{
   let saved
   const conn={
     beginTransaction(){},release(){},rollback(){},commit(){},
-    execute(sql,args){saved=args;return [{affectedRows:1}]}
+    execute(sql,args){assert.ok(!sql.includes("description=?"));saved=args;return [{affectedRows:1}]}
   }
   globalThis.storePool={getConnection:()=>conn,execute:()=>[[{key_value:JSON.stringify({user:{url}})}]]}
   t.after(()=>{delete globalThis.storePool})
   const res={getHeader(){},setHeader(){},redirect(){}}
-  await listing(res,{edit_id:'42',title:'Example',price:'450',status:'active',description:'Code'}, {})
+  await listing(res,{edit_id:'42',title:'Example',price:'450',status:'active',short_desc:'Code'}, {})
   for(const value of [url,450,'active','Code',42])assert.ok(saved.includes(value))
 })
 

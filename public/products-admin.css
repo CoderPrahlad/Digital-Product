@@ -40,3 +40,24 @@
 .store-admin .admin-main .product-thumbnail {width:50px;height:38px;object-fit:cover}
 .store-admin .admin-main .product-actions button.btn {background:#ef4444;color:white;border-color:transparent}
 .store-admin .admin-main .product-actions button.btn:hover {background:#dc2626}
+
+/* Product editor */
+.store-admin #product-form .pf-grid{grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:20px}
+.store-admin #product-form .listing-group{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;border-radius:18px;padding:22px}
+.store-admin #product-form .listing-group:nth-child(even){grid-template-columns:minmax(0,1fr)}
+.store-admin #product-form .listing-group label{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;margin:0}
+.store-admin #product-form .listing-group label:has([name=short_desc],[name=features]){grid-column:1/-1}
+.store-admin #product-form .listing-group .form-control{margin:0;min-height:44px;font-size:14px;border-radius:10px;padding:10px 12px}
+.store-admin #product-form .listing-group textarea.form-control{min-height:98px}
+.store-admin #product-form input::file-selector-button{border:none;border-radius:6px;padding:6px 10px;color:#dcd6ff;background:#392e67;margin-right:10px;cursor:pointer}
+.store-admin #product-form .price-preview{display:flex;align-items:center;gap:16px;background:linear-gradient(115deg,#251d4a,#101e36);border:1px solid #443773;border-radius:14px;padding:16px}
+.price-preview img{width:74px;height:90px;object-fit:contain;background:#09091a;border-radius:9px}
+.price-preview strong{display:block;overflow-wrap:anywhere;margin:5px 0;color:white;font-size:16px}
+.price-preview small{font-size:10px;letter-spacing:.14em;color:#bcafff;font-weight:700}
+.price-preview output{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:22px;color:white;font-weight:750}
+.price-preview b{background:#143e40;color:#55efd1;font-size:12px;border-radius:20px;padding:4px 9px}
+.store-admin #product-form .listing-group>small{color:#afbad4;line-height:1.6}
+.store-admin #product-form .listing-group [role=alert]{color:#ffabb9}
+.store-admin #product-form .listing-actions{position:sticky;bottom:8px;z-index:5;background:#121327f5;box-shadow:0 6px 28px #05051266}
+@media(max-width:1120px){.store-admin #product-form .pf-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){.store-admin #product-form .listing-group{grid-template-columns:minmax(0,1fr);padding:15px}.store-admin #product-form .listing-actions .btn{padding-inline:10px}}

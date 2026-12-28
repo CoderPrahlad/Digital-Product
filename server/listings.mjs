@@ -55,6 +55,7 @@ export async function listing(res,b,files,seller=null,inline=false,newDemo=null)
   }
   if(!seller)gallery.push(...(b.gallery_image_urls||'').split(/\s+/).map(link).filter(Boolean))
   const data={title,short_desc:b.short_desc||'',description:b.description||'',features:b.features||'',demo_url:link(demoData?.user?.url||b.demo_url)}
+  if(id&&!seller&&b.description===undefined)delete data.description
   if(image)data.image=image
   if(file)data.file_path=file
   if(!seller||!id){

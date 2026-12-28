@@ -144,6 +144,10 @@ function Products({site}){
   },[p.id])
   const pending=tab==='pending'
   const [preview,show]=useState(p.image?image(p.image):'')
+  const [summary,updateSummary]=useState({title:p.title,price:p.price,discount_price:p.discount_price})
+  const base=Number(summary.price)||0
+  const sale=Number(summary.discount_price)||0
+  const discounted=sale>0&&sale<base
   const action='/staff-product.php'
   const token=<input type="hidden" name="csrf_token" value={csrf}/>
   const command=(key,id,label,extra={})=><button className="btn btn-outline btn-sm" type="button" onClick={()=>{
@@ -193,26 +197,42 @@ function Products({site}){
         {token}<input type="hidden" name="reject_vendor" value={i.id}/><input className="form-control" name="reject_reason" aria-label="Reason for rejection" placeholder="Reason (optional)"/><button className="btn btn-danger btn-sm">Reject</button></form></>}</td>
     </tr>)}</tbody></table></div></section>
     <section className="section-card" id="product-form" style={{display:tab==='product-form'?'block':'none'}}><h2>{p.id?'Edit product':'Add product'}</h2>
-    <form method="post" action={action} encType="multipart/form-data" className="pf-compact">
+    <form method="post" action={action} encType="multipart/form-data" className="pf-compact" onChange={e=>{
+        const {name,value}=e.target
+        if(['title','price','discount_price'].includes(name))updateSummary(prev=>({...prev,[name]:value}))
+      }}>
       {token}<input type="hidden" name="edit_id" value={p.id||0}/><input type="hidden" name="existing_image" value={p.image||''}/><input type="hidden" name="existing_file" value={p.file_path||''}/>
       {p.id&&p.price===0&&<p role="note">Set a price to enable purchases. Add a file or download URL for automatic delivery.</p>}
       <div className="pf-grid"><section className="listing-group"><h4>Product details</h4>
       {field('title','Product name','text',{required:true})}
       <label>Category<select className="form-control" name="category_id" defaultValue={p.category_id||''}><option value="">Uncategorized</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label>Status<select name="status" className="form-control" defaultValue={p.status||'active'}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-      {field('demo_url','Demo URL','url',{readOnly:!!p.linked_demo&&!!p.demo_url})}{field('slug','Slug')}{field('sort_order','Sort order','number')}</section>
-      <section className="listing-group"><h4>Pricing and offer</h4>{field('price','Price (₹)','number',{required:!p.linked_demo,step:1,min:p.linked_demo?0:1,defaultValue:p.price||''})}{field('discount_price','Discount price (₹)','number')}{field('offer_ends_at','Offer ends','datetime-local',{defaultValue:p.offer_ends_at?.replace(' ','T').slice(0,16)||''})}</section>
-      <section className="listing-group"><h4>Description and features</h4>{field('short_desc','Short description')}{field('description','Description','textarea')}{field('features','Features (one per line)','textarea')}</section>
-      <section className="listing-group"><h4>Images and delivery</h4>
-      {preview&&<img alt="Thumbnail" src={preview} style={{maxWidth:'100%',height:110,objectFit:'contain'}}/>}
+      {field('demo_url','Demo URL','url',{readOnly:!!p.linked_demo&&!!p.demo_url})}{field('slug','Slug')}{field('sort_order','Sort order','number')}
+      {field('short_desc','Short description','text',{placeholder:'A one-line summary for the store'})}
+      {field('features','Features (one per line)','textarea',{placeholder:'Add one feature per line',rows:3})}</section>
+      <section className="listing-group"><h4>Pricing and offer</h4>
+      <div className="price-preview">
+        {preview&&<img alt="" src={preview}/>}
+        <div><small>STORE PRICE</small><strong>{summary.title||'New product'}</strong>
+        <output>{base>0?'\u20b9'+(discounted?sale:base).toLocaleString('en-IN'):'Price not set'}
+          {discounted&&<b>{Math.round((1-sale/base)*100)}% off</b>}
+        </output></div>
+      </div>
+      {field('price','Price (₹)','number',{required:!p.linked_demo,step:1,min:p.linked_demo?0:1,defaultValue:p.price||''})}{field('discount_price','Discount price (₹)','number')}{field('offer_ends_at','Offer ends','datetime-local',{defaultValue:p.offer_ends_at?.replace(' ','T').slice(0,16)||''})}
+      {sale>0&&!discounted&&<span role="alert">Discount price must be lower than the regular price.</span>}</section>
+      <section className="listing-group"><h4>Product images</h4>
       {field('image','Thumbnail','file',{accept:'.jpg,.jpeg,.png,.webp',onChange:e=>{if(preview.startsWith('blob:'))URL.revokeObjectURL(preview);if(e.target.files[0])show(URL.createObjectURL(e.target.files[0]))}})}
       {field('image_url','Thumbnail URL','url')}
-      {valid(p.file_path)?<a href={p.file_path} rel="noreferrer" target="_blank">Open existing file</a>:p.file_path&&<a href={'/coder/download_file.php?id='+p.id}>Download existing file</a>}
+      {field('gallery_images[]','Gallery images','file',{multiple:true,accept:'.jpg,.jpeg,.png,.webp'})}
+      {field('gallery_image_urls','Gallery URLs (one per line)','textarea')}
+      {gallery.map(g=><div key={g.id}><img loading="lazy" decoding="async" alt="" src={image(g.image)} width="80"/>{command('delete_image',g.id,'Remove image',{pid:p.id})}</div>)}
+      </section>
+      <section className="listing-group"><h4>File delivery</h4>
       {field('product_file','Product file','file',{accept:'.zip,.rar,.7z,.pdf'})}
       {field('product_file_url','Download URL','url',{defaultValue:valid(p.file_path)?p.file_path:''})}
-      {gallery.map(g=><div key={g.id}><img loading="lazy" decoding="async" alt="" src={image(g.image)} width="80"/>{command('delete_image',g.id,'Remove image',{pid:p.id})}</div>)}
-      {field('gallery_images[]','Gallery images','file',{multiple:true,accept:'.jpg,.jpeg,.png,.webp'})}
-      {field('gallery_image_urls','Gallery URLs (one per line)','textarea')}</section></div>
+      {valid(p.file_path)?<a href={p.file_path} rel="noreferrer" target="_blank">Open existing file</a>:p.file_path&&<a href={'/coder/download_file.php?id='+p.id}>Download existing file</a>}
+      <small>Upload a ZIP, RAR, 7z or PDF file, or enter an HTTPS download link.</small>
+      </section></div>
       <div className="listing-actions"><button className="btn btn-primary">Save product</button><a className="btn btn-outline" href="/coder/products.php">Cancel</a></div>
     </form></section></>
 }
